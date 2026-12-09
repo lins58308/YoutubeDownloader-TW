@@ -4,5 +4,7 @@
   <ItemGroup>
     <BundledFile Include="$(MSBuildThisFileDirectory)tools-cache\*.exe" Kind="tools" BundleName="tools/%(Filename)%(Extension)" />
     <BundledFile Include="$(MSBuildThisFileDirectory)..\ChromeExtension\**\*" Kind="ext" BundleName="ext/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- WorkflowIntegration.node is Blackmagic's; it is copied from the user's own Resolve at install time -->
+    <BundledFile Include="$(MSBuildThisFileDirectory)..\ResolvePlugin\**\*" Exclude="$(MSBuildThisFileDirectory)..\ResolvePlugin\WorkflowIntegration.node" Kind="resolve" BundleName="resolve/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

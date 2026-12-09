@@ -201,6 +201,46 @@ public partial class SettingsViewModel : DialogViewModelBase
         }
     }
 
+    // DaVinci Resolve Studio panel
+    public string ResolvePluginButtonText =>
+        ResolvePlugin.IsInstalled
+            ? LocalizationManager.ResolvePluginReinstallButton
+            : LocalizationManager.ResolvePluginInstallButton;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(InstallResolvePluginCommand))]
+    public partial bool IsInstallingResolvePlugin { get; set; }
+
+    [ObservableProperty]
+    public partial string? ResolvePluginStatus { get; set; }
+
+    private bool CanInstallResolvePlugin() => !IsInstallingResolvePlugin;
+
+    [RelayCommand(CanExecute = nameof(CanInstallResolvePlugin))]
+    private async Task InstallResolvePluginAsync()
+    {
+        IsInstallingResolvePlugin = true;
+        try
+        {
+            var result = await Task.Run(ResolvePlugin.Install);
+            if (result == ResolvePlugin.Result.AccessDenied)
+                result = await Task.Run(ResolvePlugin.InstallElevated) ?? ResolvePlugin.Result.AccessDenied;
+
+            ResolvePluginStatus = result switch
+            {
+                ResolvePlugin.Result.Installed => LocalizationManager.ResolvePluginInstalledMessage,
+                ResolvePlugin.Result.ResolveNotFound => LocalizationManager.ResolvePluginNoResolveMessage,
+                ResolvePlugin.Result.AccessDenied => LocalizationManager.ResolvePluginAccessDeniedMessage,
+                _ => LocalizationManager.ResolvePluginFailedMessage,
+            };
+            OnPropertyChanged(nameof(ResolvePluginButtonText));
+        }
+        finally
+        {
+            IsInstallingResolvePlugin = false;
+        }
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)

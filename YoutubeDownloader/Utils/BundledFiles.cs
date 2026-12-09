@@ -9,7 +9,8 @@ using YoutubeDownloader.Core.Utils;
 
 namespace YoutubeDownloader.Utils;
 
-// FFmpeg, the download engines and the Chrome extension are built into the exe (the
+// FFmpeg, the download engines, the Chrome extension and the DaVinci Resolve panel are
+// built into the exe (the
 // YoutubeDownloader.Payload assembly), so deleting them by mistake can't break the app:
 // at every start, and whenever a helper is looked up and not found, the built-in copy is
 // written back. A file is only replaced when it is missing or older than the built-in one,
@@ -58,7 +59,12 @@ internal static partial class BundledFiles
 
     private static string GetTargetPath(Entry entry) =>
         Path.Combine(
-            entry.Kind == "tools" ? AppDirectories.ToolsDirectoryPath : ExtensionDirectoryPath,
+            entry.Kind switch
+            {
+                "tools" => AppDirectories.ToolsDirectoryPath,
+                "resolve" => ResolvePlugin.DirectoryPath,
+                _ => ExtensionDirectoryPath,
+            },
             entry.RelativePath
         );
 
@@ -72,8 +78,11 @@ internal static partial class BundledFiles
             && file.LastWriteTimeUtc >= entry.BuiltUtc.AddSeconds(-2);
     }
 
+    // The Resolve panel is only kept up to date once the user has installed it
     private static IEnumerable<Entry> GetOutdated() =>
-        Entries.Where(e => !IsCurrent(e, GetTargetPath(e)));
+        Entries.Where(e =>
+            (e.Kind != "resolve" || ResolvePlugin.IsInstalled) && !IsCurrent(e, GetTargetPath(e))
+        );
 
     // Writes back everything that is missing or outdated. Returns the number of files written.
     public static int RestoreAll()
@@ -108,6 +117,16 @@ internal static partial class BundledFiles
             TryRestore(entry);
 
         return ExtensionDirectoryPath;
+    }
+
+    // Writes the Resolve panel's files; true when all of them are in place
+    public static bool WriteResolvePlugin()
+    {
+        var entries = Entries.Where(e => e.Kind == "resolve").ToArray();
+        foreach (var entry in entries.Where(e => !IsCurrent(e, GetTargetPath(e))))
+            TryRestore(entry);
+
+        return entries.Length > 0 && entries.All(e => IsCurrent(e, GetTargetPath(e)));
     }
 
     private static bool TryRestore(Entry entry)

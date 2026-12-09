@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: file:; media-src 'self' file: blob:; connect-src 'none'; object-src 'none'">
+    <title>YoutubeDownloader</title>
+    <link rel="stylesheet" href="./css/styles.css">
+    <script src="./renderer.js" defer></script>
+</head>
+<body>
+<div class="app">
+    <header class="bar">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>
+        <span class="brand">YoutubeDownloader</span>
+        <span class="muted">· DaVinci Resolve 擴充</span>
+        <span class="spacer"></span>
+        <span class="muted" id="project">專案：—</span>
+        <button class="icon-btn" id="openFolder" title="開啟這個專案的下載資料夾">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        </button>
+    </header>
+
+    <form class="bar" id="fetchForm" autocomplete="off">
+        <input id="url" type="text" spellcheck="false" placeholder="貼上 YouTube 或其他網站連結">
+        <div class="seg" id="mode" role="radiogroup" aria-label="擷取內容">
+            <button type="button" role="radio" aria-checked="true" data-audio="0" class="on">影片</button>
+            <button type="button" role="radio" aria-checked="false" data-audio="1">只要音軌</button>
+        </div>
+        <button class="btn go" id="grab" type="submit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+            擷取到專案
+        </button>
+    </form>
+
+    <div class="notice" id="notice" hidden>
+        <span id="noticeText"></span>
+        <span class="spacer"></span>
+        <button class="btn small" id="chooseApp" hidden>指定程式位置…</button>
+    </div>
+
+    <main class="split">
+        <section class="list">
+            <div class="list-head muted">已下載（點一下預覽）</div>
+            <div id="jobs"></div>
+            <div id="items"></div>
+            <div class="empty muted" id="empty" hidden>
+                還沒有擷取任何素材。<br>貼上連結、選「影片」或「只要音軌」，再按「擷取到專案」。
+            </div>
+        </section>
+
+        <section class="detail" id="detail">
+            <div class="preview" id="preview">
+                <div class="placeholder" id="placeholder">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+                </div>
+                <video id="video" hidden playsinline preload="metadata"></video>
+                <canvas id="wave" hidden></canvas>
+                <audio id="audio" hidden preload="metadata"></audio>
+            </div>
+
+            <div class="transport">
+                <button class="icon-btn" id="play" title="播放 / 暫停（空白鍵）" disabled>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M8 5.5v13l10.5-6.5z"/></svg>
+                </button>
+                <input type="range" id="seek" min="0" max="1000" value="0" disabled aria-label="播放位置">
+                <span class="muted time" id="time">0:00 / 0:00</span>
+            </div>
+
+            <div class="name" id="name">選一個素材來預覽</div>
+            <div class="meta muted" id="meta"></div>
+
+            <div class="actions">
+                <button class="btn" id="addPool" disabled>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 10v6M9 13h6"/></svg>
+                    加入媒體池
+                </button>
+                <button class="btn" id="addTimeline" disabled>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7"/></svg>
+                    加到時間軸
+                </button>
+                <button class="btn" id="addAudio" disabled>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zm11-2a3 3 0 1 1-3-3 3 3 0 0 1 3 3z"/></svg>
+                    只取音軌
+                </button>
+            </div>
+
+            <div class="links">
+                <button class="link" id="reveal" disabled>在檔案總管中顯示</button>
+                <button class="link" id="remove" disabled>從清單移除</button>
+            </div>
+
+            <div class="muted foot" id="foot">匯入到媒體池的「YouTube」資料夾，檔案存在專案的素材資料夾</div>
+        </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</div>
+</body>
+</html>

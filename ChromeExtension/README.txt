@@ -4,7 +4,7 @@ YoutubeDownloader 繁體中文版 — 瀏覽器擴充功能（Chrome / Edge）
 這個資料夾在哪裡
 ・安裝版：%LOCALAPPDATA%\Programs\YoutubeDownloader-TW\ChromeExtension
 ・可攜版：解壓縮資料夾裡的 ChromeExtension
-・程式裡「設定 → 瀏覽器擴充功能 → 安裝說明」會直接打開這個資料夾。
+・程式裡「設定 → 擴充功能與外掛 → 安裝說明」會直接打開這個資料夾。
 
 【Chrome 安裝（只需一次）】
 1. 先開過一次 YoutubeDownloader.exe（程式會自動向 Windows 註冊 ytdl-tw:// 連結）。

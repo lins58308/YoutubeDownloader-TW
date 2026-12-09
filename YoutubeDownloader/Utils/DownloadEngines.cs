@@ -28,13 +28,19 @@ public enum DownloadEngineKind
     M3u8,
 }
 
-// One external downloader. Engines are fetched on demand from their official GitHub
-// releases into the per-user tools folder and kept up to date, instead of being baked
-// into the exe (which would add ~50 MB and freeze them at an old, soon-broken version).
+// One external downloader. The official builds ship inside the exe (see BundledFiles) and
+// are unpacked into the per-user tools folder; from there they are refreshed weekly from
+// their GitHub releases, since site changes break old versions quickly.
 // Extra context for a download. IncludePlaylist: fetch every item when the link is a playlist.
 // Referer: the page the link was found on (many stream hosts refuse requests without it).
 // Title: a name to use when the engine can't find one (bare m3u8 manifests).
-public record EngineOptions(bool IncludePlaylist = false, string? Referer = null, string? Title = null)
+// ForEditing: formats video editors import directly (H.264 + AAC in MP4, AAC in M4A).
+public record EngineOptions(
+    bool IncludePlaylist = false,
+    string? Referer = null,
+    string? Title = null,
+    bool ForEditing = false
+)
 {
     public static EngineOptions Default { get; } = new();
 }
@@ -475,7 +481,8 @@ public class YtDlpEngine : DownloadEngine
             onTitleResolved,
             options.IncludePlaylist,
             options.Referer,
-            cancellationToken
+            cancellationToken,
+            options.ForEditing
         );
 }
 

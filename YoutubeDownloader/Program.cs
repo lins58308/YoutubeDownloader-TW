@@ -29,6 +29,17 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // Windowless download for the DaVinci Resolve panel (see EditorBridge)
+        if (EditorBridge.IsRequested(args))
+        {
+            AppDirectories.RestoreTool = BundledFiles.TryRestoreTool;
+            return EditorBridge.Run(args);
+        }
+
+        // Installing the Resolve panel as administrator (see ResolvePlugin.InstallElevated)
+        if (args.Length > 0 && string.Equals(args[0], ResolvePlugin.InstallSwitch, StringComparison.OrdinalIgnoreCase))
+            return (int)ResolvePlugin.Install();
+
         // Started by the Chrome extension (ytdl-tw://...): hand the link to the window
         // that is already open, if any, instead of opening a second one
         var link = Array.Find(args, ExternalLinks.IsLink);

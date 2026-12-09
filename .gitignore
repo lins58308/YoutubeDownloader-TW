@@ -23,3 +23,6 @@ build/tools-cache/
 
 # Developer's Google OAuth client (built into release exes, never committed)
 GoogleOAuth.props
+
+# Blackmagic's binary, copied from the user's own Resolve at install time
+ResolvePlugin/WorkflowIntegration.node

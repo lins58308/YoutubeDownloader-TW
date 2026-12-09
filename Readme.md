@@ -32,13 +32,30 @@ FFmpeg、yt-dlp、gallery-dl、N_m3u8DL-RE 都已內建在 `YoutubeDownloader.ex
 - 其他網站：B 站、X、Vimeo、TikTok 等上千個網站，圖片相簿與 m3u8 串流；失敗時自動換下載引擎重試
 - 在程式內登入 Google 帳號，下載需要登入才能看的影片
 - Chrome / Edge 擴充功能：在瀏覽器一鍵把影片送到程式下載
+- DaVinci Resolve Studio 面板：在 Resolve 裡貼上連結，影片或音軌直接擷取到專案的媒體池與時間軸
 
 ## 瀏覽器擴充功能
 
 Chrome 線上應用程式商店與 Edge 附加元件商店都禁止「協助下載受著作權保護內容」的擴充，
 所以請用「開發人員模式 → 載入未封裝項目（Edge：載入解壓縮）」安裝，
 詳細步驟見 [ChromeExtension/README.txt](ChromeExtension/README.txt)，
-或在程式裡按「設定 → 瀏覽器擴充功能 → 安裝說明」。
+或在程式裡按「設定 → 擴充功能與外掛 → 安裝說明」。
+
+## DaVinci Resolve 面板
+
+在 DaVinci Resolve Studio 裡直接擷取素材（已在 Resolve Studio 21 測試；免費版沒有 Workflow Integrations，不能用）：
+
+1. 在程式裡按「設定 → 擴充功能與外掛 → DaVinci Resolve 面板 → 安裝」，然後重新啟動 Resolve
+2. 在 Resolve 選「工作區 → Workflow Integrations → YoutubeDownloader」
+3. 貼上連結，選「影片」或「只要音軌」，按「擷取到專案」
+
+- 下載的檔案是 Resolve 一定能讀的格式：影片為 H.264 + AAC 的 MP4，音軌為 AAC 的 M4A，不需轉檔
+- 擷取完會自動匯入媒體池的「YouTube」資料夾；檔案存在 `影片\YoutubeDownloader\Resolve\<專案名稱>`
+- 面板會列出這個專案擷取過的素材，可預覽影片、音軌（含波形），再按「加入媒體池」、「加到時間軸」或「只取音軌」
+- 使用程式裡登入的 Google 帳號；YouTube 以外的網站也能用（由 yt-dlp 等引擎下載）
+
+面板原始碼在 [ResolvePlugin/](ResolvePlugin/)。連接 Resolve 用的 `WorkflowIntegration.node` 屬於 Blackmagic Design，
+不放在這個儲存庫裡，安裝時從你電腦上的 Resolve 複製過來。
 
 ## 自行建置
 

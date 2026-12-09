@@ -270,6 +270,14 @@ public partial class LocalizationManager
     public string ExtensionLabel => Get();
     public string ExtensionDescription => Get();
     public string ExtensionButton => Get();
+    public string ResolvePluginLabel => Get();
+    public string ResolvePluginDescription => Get();
+    public string ResolvePluginInstallButton => Get();
+    public string ResolvePluginReinstallButton => Get();
+    public string ResolvePluginInstalledMessage => Get();
+    public string ResolvePluginNoResolveMessage => Get();
+    public string ResolvePluginAccessDeniedMessage => Get();
+    public string ResolvePluginFailedMessage => Get();
     public string GenericPlaylistLabel => Get();
     public string BrowserMediaPlaylist => Get();
     public string BrowserMediaOtherSite => Get();

@@ -240,28 +240,58 @@
                     Classes="sectionHeader"
                     Text="{Binding LocalizationManager.SettingsExtensionHeader}" />
                 <Border Classes="group">
-                    <Border Classes="groupRow last">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2">
-                                <TextBlock FontWeight="SemiBold" Text="{Binding LocalizationManager.ExtensionLabel}" />
-                                <TextBlock
-                                    Classes="tertiary"
-                                    FontSize="11.5"
-                                    Text="{Binding LocalizationManager.ExtensionDescription}"
-                                    TextWrapping="Wrap" />
-                            </StackPanel>
-                            <Button
-                                x:Name="ExtensionButton"
-                                Grid.Column="1"
-                                MinWidth="64"
-                                Margin="12,0,0,0"
-                                VerticalAlignment="Center"
-                                HorizontalContentAlignment="Center"
-                                AutomationProperties.Name="{Binding LocalizationManager.ExtensionButton}"
-                                Command="{Binding OpenExtensionFolderCommand}"
-                                Content="{Binding LocalizationManager.ExtensionButton}" />
-                        </Grid>
-                    </Border>
+                    <StackPanel>
+                        <Border Classes="groupRow">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontWeight="SemiBold" Text="{Binding LocalizationManager.ExtensionLabel}" />
+                                    <TextBlock
+                                        Classes="tertiary"
+                                        FontSize="11.5"
+                                        Text="{Binding LocalizationManager.ExtensionDescription}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="ExtensionButton"
+                                    Grid.Column="1"
+                                    MinWidth="64"
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center"
+                                    HorizontalContentAlignment="Center"
+                                    AutomationProperties.Name="{Binding LocalizationManager.ExtensionButton}"
+                                    Command="{Binding OpenExtensionFolderCommand}"
+                                    Content="{Binding LocalizationManager.ExtensionButton}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="groupRow last">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontWeight="SemiBold" Text="{Binding LocalizationManager.ResolvePluginLabel}" />
+                                    <TextBlock
+                                        Classes="tertiary"
+                                        FontSize="11.5"
+                                        Text="{Binding LocalizationManager.ResolvePluginDescription}"
+                                        TextWrapping="Wrap" />
+                                    <TextBlock
+                                        FontSize="11.5"
+                                        IsVisible="{Binding ResolvePluginStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                        Text="{Binding ResolvePluginStatus}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="ResolvePluginButton"
+                                    Grid.Column="1"
+                                    MinWidth="64"
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center"
+                                    HorizontalContentAlignment="Center"
+                                    AutomationProperties.Name="{Binding ResolvePluginButtonText}"
+                                    Command="{Binding InstallResolvePluginCommand}"
+                                    Content="{Binding ResolvePluginButtonText}" />
+                            </Grid>
+                        </Border>
+                
+                    </StackPanel>
                 </Border>
 
                 <!--  Advanced  -->

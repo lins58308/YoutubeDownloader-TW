@@ -69,7 +69,8 @@ public static partial class YtDlp
         bool audioOnly,
         int segmentCount = 4,
         bool includePlaylist = false,
-        string? referer = null
+        string? referer = null,
+        bool forEditing = false
     )
     {
         var ffmpegDirectoryPath =
@@ -99,12 +100,20 @@ public static partial class YtDlp
             "after_move:" + FilePrefix + "%(filepath)s",
         };
 
+        // For video editors (DaVinci Resolve): prefer H.264 + AAC, which they always decode
         if (audioOnly)
         {
-            arguments.AddRange(["-x", "--audio-format", "mp3", "--audio-quality", "0"]);
+            arguments.AddRange(
+                forEditing
+                    ? ["-x", "--audio-format", "m4a", "--audio-quality", "0"]
+                    : ["-x", "--audio-format", "mp3", "--audio-quality", "0"]
+            );
         }
         else
         {
+            if (forEditing)
+                arguments.AddRange(["-S", "vcodec:h264,res,acodec:m4a"]);
+
             arguments.AddRange(["--merge-output-format", "mp4"]);
         }
 
@@ -126,7 +135,8 @@ public static partial class YtDlp
         Action<string>? onTitleResolved = null,
         bool includePlaylist = false,
         string? referer = null,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        bool forEditing = false
     )
     {
         var cliFilePath =
@@ -151,7 +161,7 @@ public static partial class YtDlp
         startInfo.Environment["PYTHONIOENCODING"] = "utf-8";
         startInfo.Environment["PYTHONUTF8"] = "1";
 
-        foreach (var argument in BuildArguments(url, outputDirectoryPath, audioOnly, segmentCount, includePlaylist, referer))
+        foreach (var argument in BuildArguments(url, outputDirectoryPath, audioOnly, segmentCount, includePlaylist, referer, forEditing))
             startInfo.ArgumentList.Add(argument);
 
         using var process = new Process { StartInfo = startInfo };

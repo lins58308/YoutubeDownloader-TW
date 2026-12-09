@@ -1,0 +1,9 @@
+{
+    "name": "youtubedownloader-resolve",
+    "productName": "YoutubeDownloader",
+    "version": "1.0.0",
+    "description": "YoutubeDownloader panel for DaVinci Resolve Studio",
+    "main": "main.js",
+    "author": "林上恩",
+    "license": "MIT"
+}

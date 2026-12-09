@@ -27,6 +27,46 @@ public class VideoDownloader(IReadOnlyList<Cookie>? cookies = null) : IDisposabl
 {
     private readonly YoutubeClient _youtube = new(Http.Client, cookies ?? []);
 
+    private readonly bool _hasCookies = cookies is { Count: > 0 };
+
+    private YoutubeClient? _anonymousYoutube;
+
+    // YouTube sometimes refuses the stream lookup for a signed-in session (HTTP 400 from
+    // its player API) while serving the same public video without one. Try signed in first
+    // (members-only and age-restricted videos need it), then fall back to no sign-in.
+    private async Task<StreamManifest> GetStreamManifestAsync(
+        VideoId videoId,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return await _youtube.Videos.Streams.GetManifestAsync(videoId, cancellationToken);
+        }
+        catch (Exception ex)
+            when (_hasCookies
+                && ex is System.Net.Http.HttpRequestException or YoutubeExplode.Exceptions.YoutubeExplodeException
+                && ex is not OperationCanceledException
+            )
+        {
+            _anonymousYoutube ??= new YoutubeClient(Http.Client);
+
+            try
+            {
+                return await _anonymousYoutube.Videos.Streams.GetManifestAsync(
+                    videoId,
+                    cancellationToken
+                );
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                // The signed-in error is the more telling one
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(ex);
+                throw;
+            }
+        }
+    }
+
     // Videos picked up from a web page only carry an id and a title; fetch the rest
     // (channel, duration) so tags and progress are right. Falls back to what we have.
     public async Task<IVideo> CompleteVideoAsync(
@@ -56,8 +96,51 @@ public class VideoDownloader(IReadOnlyList<Cookie>? cookies = null) : IDisposabl
         CancellationToken cancellationToken = default
     )
     {
-        var manifest = await _youtube.Videos.Streams.GetManifestAsync(videoId, cancellationToken);
+        var manifest = await GetStreamManifestAsync(videoId, cancellationToken);
         return VideoDownloadOption.ResolveAll(manifest, includeLanguageSpecificAudioStreams);
+    }
+
+    // For video editors (DaVinci Resolve): H.264 video + AAC audio in MP4, or AAC alone in
+    // M4A. Editors decode these everywhere, unlike VP9/AV1/Opus, and nothing is re-encoded.
+    // Picks the best H.264 picture up to maxHeight (YouTube's H.264 tops out at 1080p).
+    public async Task<VideoDownloadOption> GetEditingOptionAsync(
+        VideoId videoId,
+        bool audioOnly,
+        int maxHeight = 2160,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var manifest = await GetStreamManifestAsync(videoId, cancellationToken);
+
+        var audio =
+            manifest
+                .GetAudioOnlyStreams()
+                .OrderByDescending(s => s.IsAudioLanguageDefault ?? true)
+                .ThenByDescending(s => s.Container == Container.Mp4)
+                .ThenByDescending(s => s.Bitrate)
+                .FirstOrDefault()
+            ?? throw new InvalidOperationException("This video has no audio stream.");
+
+        if (audioOnly)
+            return new VideoDownloadOption(new Container("m4a"), true, [audio]);
+
+        static bool IsH264(IVideoStreamInfo s) =>
+            s.VideoCodec.StartsWith("avc1", StringComparison.OrdinalIgnoreCase);
+
+        var videos = manifest
+            .GetVideoOnlyStreams()
+            .Where(s => s.VideoQuality.MaxHeight <= maxHeight)
+            .ToArray();
+
+        var video =
+            videos.Where(IsH264).OrderByDescending(s => s.VideoQuality).FirstOrDefault()
+            ?? videos
+                .Where(s => s.Container == Container.Mp4)
+                .OrderByDescending(s => s.VideoQuality)
+                .FirstOrDefault()
+            ?? throw new InvalidOperationException("No MP4 video stream found for this video.");
+
+        return new VideoDownloadOption(Container.Mp4, false, [video, audio]);
     }
 
     public async Task<PreviewStreams> GetPreviewStreamsAsync(
@@ -65,7 +148,7 @@ public class VideoDownloader(IReadOnlyList<Cookie>? cookies = null) : IDisposabl
         CancellationToken cancellationToken = default
     )
     {
-        var manifest = await _youtube.Videos.Streams.GetManifestAsync(videoId, cancellationToken);
+        var manifest = await GetStreamManifestAsync(videoId, cancellationToken);
 
         var muxed = manifest
             .GetMuxedStreams()
@@ -320,5 +403,9 @@ public class VideoDownloader(IReadOnlyList<Cookie>? cookies = null) : IDisposabl
         }
     }
 
-    public void Dispose() => _youtube.Dispose();
+    public void Dispose()
+    {
+        _youtube.Dispose();
+        _anonymousYoutube?.Dispose();
+    }
 }

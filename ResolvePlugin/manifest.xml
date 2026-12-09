@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BlackmagicDesign>
+    <Plugin>
+        <Id>com.lins58308.youtubedownloader.resolve</Id>
+        <Name>YoutubeDownloader</Name>
+        <Version>1.0.0</Version>
+        <Description>貼上連結，把 YouTube 等網站的影片或音軌直接擷取到專案的媒體池與時間軸。</Description>
+        <FilePath>main.js</FilePath>
+    </Plugin>
+</BlackmagicDesign>
