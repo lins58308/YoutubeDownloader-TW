@@ -16,20 +16,20 @@
         <span class="muted">· DaVinci Resolve 擴充</span>
         <span class="spacer"></span>
         <span class="muted" id="project">專案：—</span>
-        <button class="icon-btn" id="openFolder" title="開啟這個專案的下載資料夾">
+        <button class="icon-btn" id="openFolder" title="開啟加入專案的素材所在的資料夾">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
         </button>
     </header>
 
     <form class="bar" id="fetchForm" autocomplete="off">
         <input id="url" type="text" spellcheck="false" placeholder="貼上 YouTube 或其他網站連結">
-        <div class="seg" id="mode" role="radiogroup" aria-label="擷取內容">
+        <div class="seg" id="mode" role="radiogroup" aria-label="下載內容">
             <button type="button" role="radio" aria-checked="true" data-audio="0" class="on">影片</button>
             <button type="button" role="radio" aria-checked="false" data-audio="1">只要音軌</button>
         </div>
         <button class="btn go" id="grab" type="submit">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
-            擷取到專案
+            下載
         </button>
     </form>
 
@@ -41,11 +41,18 @@
 
     <main class="split">
         <section class="list">
-            <div class="list-head muted">已下載（點一下預覽）</div>
+            <div class="list-head muted">暫存（還沒加入，關閉面板時刪除）</div>
             <div id="jobs"></div>
-            <div id="items"></div>
-            <div class="empty muted" id="empty" hidden>
-                還沒有擷取任何素材。<br>貼上連結、選「影片」或「只要音軌」，再按「擷取到專案」。
+            <div id="staged"></div>
+            <div class="list-empty muted" id="stagedEmpty">貼上連結、選「影片」或「只要音軌」，再按「下載」。</div>
+
+            <div class="list-head muted sep">已加入專案</div>
+            <div id="added"></div>
+            <div class="list-empty muted" id="addedEmpty">還沒有加入的素材。</div>
+
+            <div class="hint muted">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v6M9 4 7 6M9 4l2 2M15 20v-6m0 6-2-2m2 2 2-2M4 9h6M4 9l2-2M4 9l2 2M20 15h-6m6 0-2-2m2 2-2 2"/></svg>
+                拖曳任一列到 Resolve 時間軸的任何位置
             </div>
         </section>
 
@@ -63,26 +70,50 @@
                 <button class="icon-btn" id="play" title="播放 / 暫停（空白鍵）" disabled>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M8 5.5v13l10.5-6.5z"/></svg>
                 </button>
-                <input type="range" id="seek" min="0" max="1000" value="0" disabled aria-label="播放位置">
+                <div class="scrub">
+                    <div class="trim" id="trim" hidden></div>
+                    <input type="range" id="seek" min="0" max="1000" value="0" disabled aria-label="播放位置">
+                </div>
                 <span class="muted time" id="time">0:00 / 0:00</span>
+            </div>
+
+            <div class="trimbar">
+                <button class="btn small" id="markIn" disabled title="把目前位置設成入點（I）"><b>I</b> 入點</button>
+                <button class="btn small" id="markOut" disabled title="把目前位置設成出點（O）"><b>O</b> 出點</button>
+                <button class="btn small" id="clearMarks" disabled title="清除入點與出點（Alt+X）">清除</button>
+                <span class="spacer"></span>
+                <span class="muted" id="rangeText">整段</span>
             </div>
 
             <div class="name" id="name">選一個素材來預覽</div>
             <div class="meta muted" id="meta"></div>
 
+            <div class="placebar">
+                <div class="seg small" id="content" role="radiogroup" aria-label="放進時間軸的內容">
+                    <button type="button" role="radio" aria-checked="true" data-audio="0" class="on">影像＋聲音</button>
+                    <button type="button" role="radio" aria-checked="false" data-audio="1">只要聲音</button>
+                </div>
+                <label class="muted" for="track">軌道</label>
+                <select id="track" aria-label="軌道"></select>
+            </div>
+
             <div class="actions">
-                <button class="btn" id="addPool" disabled>
+                <button class="btn primary" id="place" disabled title="放在時間軸播放頭的位置">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10m0 0-4-4m4 4 4-4M4 17h16M4 21h16"/></svg>
+                    放到播放頭
+                </button>
+                <button class="btn" id="append" disabled title="接在時間軸最後面">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h10M17 9l3 3-3 3"/></svg>
+                    接在結尾
+                </button>
+                <button class="btn" id="addPool" disabled title="只匯入媒體池的 YouTube 資料夾，不放進時間軸">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 10v6M9 13h6"/></svg>
-                    加入媒體池
+                    只加入媒體池
                 </button>
-                <button class="btn" id="addTimeline" disabled>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7"/></svg>
-                    加到時間軸
-                </button>
-                <button class="btn" id="addAudio" disabled>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zm11-2a3 3 0 1 1-3-3 3 3 0 0 1 3 3z"/></svg>
-                    只取音軌
-                </button>
+                <div class="drag" id="drag" draggable="true" title="拖到 Resolve 時間軸上要放的位置" aria-disabled="true">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg>
+                    <span id="dragText">拖到時間軸</span>
+                </div>
             </div>
 
             <div class="links">
@@ -90,7 +121,13 @@
                 <button class="link" id="remove" disabled>從清單移除</button>
             </div>
 
-            <div class="muted foot" id="foot">匯入到媒體池的「YouTube」資料夾，檔案存在專案的素材資料夾</div>
+            <div class="foot muted">
+                <div id="foot">加入時存到專案的素材資料夾</div>
+                <div class="foot-links">
+                    <button class="link" id="chooseDest">變更位置…</button>
+                    <button class="link" id="resetDest" hidden>改回自動</button>
+                </div>
+            </div>
         </section>
     </main>
 

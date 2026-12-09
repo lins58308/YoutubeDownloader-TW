@@ -25,12 +25,22 @@ namespace YoutubeDownloader.Utils;
 //   {"type":"title","value":"..."}  {"type":"progress","value":0.42}
 //   {"type":"done","file":"C:\\...\\clip.mp4"}  {"type":"error","message":"..."}
 // Exit code 0 on success, 1 on failure.
+//
+//   YoutubeDownloader.exe --editor-cut <file> --start <seconds> --end <seconds> --out <file>
+//
+// Cuts a part of a downloaded clip into a new file (re-encoded, so it starts exactly at the
+// In point), for dragging a trimmed clip onto a timeline. Same output format and messages.
 internal static class EditorBridge
 {
     public const string Switch = "--editor-fetch";
+    public const string CutSwitch = "--editor-cut";
 
     public static bool IsRequested(string[] args) =>
-        args.Length > 0 && string.Equals(args[0], Switch, StringComparison.OrdinalIgnoreCase);
+        args.Length > 0
+        && (
+            string.Equals(args[0], Switch, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(args[0], CutSwitch, StringComparison.OrdinalIgnoreCase)
+        );
 
     public static int Run(string[] args)
     {
@@ -44,6 +54,9 @@ internal static class EditorBridge
             lock (output)
                 output.WriteLine(JsonSerializer.Serialize(message, EditorBridgeJson.Default.Options));
         }
+
+        if (string.Equals(args[0], CutSwitch, StringComparison.OrdinalIgnoreCase))
+            return RunCut(args, Emit);
 
         var url = args.Length > 1 ? args[1] : null;
         var outputDirectoryPath = GetOption(args, "--out");
@@ -71,6 +84,123 @@ internal static class EditorBridge
             return 1;
         }
     }
+
+    private static int RunCut(string[] args, Action<object> emit)
+    {
+        var inputFilePath = args.Length > 1 ? args[1] : null;
+        var outputFilePath = GetOption(args, "--out");
+        var start = ParseSeconds(GetOption(args, "--start"));
+        var end = ParseSeconds(GetOption(args, "--end"));
+
+        if (
+            string.IsNullOrWhiteSpace(inputFilePath)
+            || string.IsNullOrWhiteSpace(outputFilePath)
+            || start is null
+            || end is null
+            || end <= start
+        )
+        {
+            emit(new Dictionary<string, object> { ["type"] = "error", ["message"] = "Usage: --editor-cut <file> --start <seconds> --end <seconds> --out <file>" });
+            return 1;
+        }
+
+        try
+        {
+            if (!File.Exists(inputFilePath))
+                throw new FileNotFoundException("The clip no longer exists.", inputFilePath);
+
+            var settings = new SettingsService();
+            try
+            {
+                settings.Load();
+            }
+            catch
+            {
+                // Defaults are fine
+            }
+
+            var ffmpegPath =
+                settings.FFmpegFilePath is { } custom && File.Exists(custom)
+                    ? custom
+                    : FFmpeg.TryGetCliFilePath()
+                        ?? throw new InvalidOperationException("FFmpeg is not available.");
+
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputFilePath))!);
+
+            var audioOnly = string.Equals(Path.GetExtension(outputFilePath), ".m4a", StringComparison.OrdinalIgnoreCase);
+            var length = end.Value - start.Value;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+
+            var startInfo = new System.Diagnostics.ProcessStartInfo(ffmpegPath)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            foreach (var arg in new[] { "-hide_banner", "-nostdin", "-y", "-ss", start.Value.ToString("0.###", inv), "-i", inputFilePath, "-t", length.ToString("0.###", inv) })
+                startInfo.ArgumentList.Add(arg);
+
+            var codecArgs = audioOnly
+                ? new[] { "-vn", "-map", "0:a:0", "-c:a", "aac", "-b:a", "256k" }
+                : new[] { "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k" };
+            foreach (var arg in codecArgs)
+                startInfo.ArgumentList.Add(arg);
+            foreach (var arg in new[] { "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", outputFilePath })
+                startInfo.ArgumentList.Add(arg);
+
+            using var process = System.Diagnostics.Process.Start(startInfo)!;
+            var errorOutput = process.StandardError.ReadToEndAsync();
+
+            var lastReported = -1;
+            while (process.StandardOutput.ReadLine() is { } line)
+            {
+                if (!line.StartsWith("out_time_us=", StringComparison.Ordinal))
+                    continue;
+                if (!long.TryParse(line.AsSpan("out_time_us=".Length), out var micros) || micros < 0)
+                    continue;
+
+                var permille = (int)Math.Clamp(Math.Round(micros / 1000.0 / length), 0, 1000);
+                if (permille == lastReported)
+                    continue;
+                lastReported = permille;
+                emit(new Dictionary<string, object> { ["type"] = "progress", ["value"] = permille / 1000.0 });
+            }
+
+            process.WaitForExit();
+            if (process.ExitCode != 0 || !File.Exists(outputFilePath))
+            {
+                var detail = errorOutput.GetAwaiter().GetResult();
+                try
+                {
+                    File.Delete(outputFilePath);
+                }
+                catch
+                {
+                    // Ignore
+                }
+
+                throw new InvalidOperationException(
+                    "FFmpeg could not cut the clip: " + detail.Split('\n', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()
+                );
+            }
+
+            emit(new Dictionary<string, object> { ["type"] = "done", ["file"] = Path.GetFullPath(outputFilePath) });
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            emit(new Dictionary<string, object> { ["type"] = "error", ["message"] = ex.Message, ["detail"] = ex.ToString() });
+            return 1;
+        }
+    }
+
+    private static double? ParseSeconds(string? value) =>
+        double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
+        && seconds >= 0
+        && double.IsFinite(seconds)
+            ? seconds
+            : null;
 
     private static string? GetOption(string[] args, string name)
     {

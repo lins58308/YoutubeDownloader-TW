@@ -43,15 +43,24 @@ Chrome 線上應用程式商店與 Edge 附加元件商店都禁止「協助下�
 
 ## DaVinci Resolve 面板
 
-在 DaVinci Resolve Studio 裡直接擷取素材（已在 Resolve Studio 21 測試；免費版沒有 Workflow Integrations，不能用）：
+在 DaVinci Resolve Studio 裡直接下載、剪、放上時間軸（已在 Resolve Studio 21 測試；免費版沒有 Workflow Integrations，不能用）。
 
-1. 在程式裡按「設定 → 擴充功能與外掛 → DaVinci Resolve 面板 → 安裝」，然後重新啟動 Resolve
-2. 在 Resolve 選「工作區 → Workflow Integrations → YoutubeDownloader」
-3. 貼上連結，選「影片」或「只要音軌」，按「擷取到專案」
+安裝（擇一，裝好後重新啟動 Resolve）：
 
-- 下載的檔案是 Resolve 一定能讀的格式：影片為 H.264 + AAC 的 MP4，音軌為 AAC 的 M4A，不需轉檔
-- 擷取完會自動匯入媒體池的「YouTube」資料夾；檔案存在 `影片\YoutubeDownloader\Resolve\<專案名稱>`
-- 面板會列出這個專案擷取過的素材，可預覽影片、音軌（含波形），再按「加入媒體池」、「加到時間軸」或「只取音軌」
+- **單獨安裝**：執行 Release 裡的 `YoutubeDownloader-TW-v<版本>-DaVinciResolve-panel.msi`（需要系統管理員權限，自帶一份 YoutubeDownloader，不必另外安裝程式）
+- **已經有程式**：按「設定 → 擴充功能與外掛 → DaVinci Resolve 面板 → 安裝」
+
+在 Resolve 選「工作區 → Workflow Integrations → YoutubeDownloader」開啟，然後：
+
+1. 貼上連結，選「影片」或「只要音軌」，按「下載」：檔案先放在**暫存**，還沒進專案
+2. 預覽，要只用一段就按 **I**（入點）、**O**（出點）
+3. 「放到播放頭」（選軌道；那裡已有素材就自動改放到上方的空軌）、「接在結尾」、「只加入媒體池」，
+   或把素材**直接拖到時間軸上的任何位置**（有入點／出點時拖進去的就是那一段）
+4. 關閉面板時，沒加入專案的暫存素材會刪除（會先問你）
+
+- 加入專案時才把檔案存進素材資料夾：媒體池超過一半的素材在同一個資料夾時，存到那裡的 `YouTube` 資料夾；
+  沒有這種多數時存到 `下載\YouTube\<專案名稱>`；也可以在面板上自己指定
+- 影片為 H.264 + AAC 的 MP4，音軌為 AAC 的 M4A，Resolve 直接能讀，不需轉檔；匯入媒體池的「YouTube」資料夾
 - 使用程式裡登入的 Google 帳號；YouTube 以外的網站也能用（由 yt-dlp 等引擎下載）
 
 面板原始碼在 [ResolvePlugin/](ResolvePlugin/)。連接 Resolve 用的 `WorkflowIntegration.node` 屬於 Blackmagic Design，

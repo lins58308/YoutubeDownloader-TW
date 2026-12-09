@@ -4,6 +4,7 @@
 # Produces in dist\:
 #   YoutubeDownloader-TW-v<ver>-portable.zip   unzip and run; everything stays in the folder
 #   YoutubeDownloader-TW-v<ver>-setup.msi      per-user installer (no admin rights)
+#   YoutubeDownloader-TW-v<ver>-DaVinciResolve-panel.msi   the Resolve Studio panel on its own
 #   YoutubeDownloader-TW-ChromeExtension-v<ext>.zip   extension package for the stores
 # FFmpeg, yt-dlp, gallery-dl, N_m3u8DL-RE and the Chrome extension are built into the exe
 # (YoutubeDownloader.Payload), so nothing has to be downloaded on first start and nothing
@@ -146,6 +147,21 @@ $msi = Join-Path $dist "YoutubeDownloader-TW-v$version-setup.msi"
     -d "Version=$version" -d "SourceDir=$app" -d "RepoDir=$repo" -d "LicenseRtf=$licenseRtf" `
     -o $msi
 if ($LASTEXITCODE -ne 0) { throw 'wix build failed' }
+Remove-Item (Join-Path $dist '*.wixpdb') -ErrorAction SilentlyContinue
+
+# ---- DaVinci Resolve panel installer (panel + its own copy of the app in bin\) ----
+Write-Step 'DaVinci Resolve panel installer (MSI)'
+$panel = Join-Path $staging 'resolve-panel'
+New-Item -ItemType Directory -Force (Join-Path $panel 'bin') | Out-Null
+Get-ChildItem (Join-Path $repo 'ResolvePlugin') -Force | Where-Object { $_.Name -ne 'WorkflowIntegration.node' } | Copy-Item -Destination $panel -Recurse
+Copy-Item (Join-Path $app 'YoutubeDownloader.exe') (Join-Path $panel 'bin')
+$panelMsi = Join-Path $dist "YoutubeDownloader-TW-v$version-DaVinciResolve-panel.msi"
+& $wix build (Join-Path $PSScriptRoot 'ResolvePlugin.wxs') `
+    -arch x64 -culture zh-TW `
+    -ext WixToolset.UI.wixext `
+    -d "Version=$version" -d "SourceDir=$panel" -d "RepoDir=$repo" -d "LicenseRtf=$licenseRtf" `
+    -o $panelMsi
+if ($LASTEXITCODE -ne 0) { throw 'wix build (panel) failed' }
 Remove-Item (Join-Path $dist '*.wixpdb') -ErrorAction SilentlyContinue
 
 # ---- Extension package (for the Chrome Web Store / Edge Add-ons upload forms) ----

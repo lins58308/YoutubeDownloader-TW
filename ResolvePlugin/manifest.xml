@@ -3,8 +3,8 @@
     <Plugin>
         <Id>com.lins58308.youtubedownloader.resolve</Id>
         <Name>YoutubeDownloader</Name>
-        <Version>1.0.0</Version>
-        <Description>貼上連結，把 YouTube 等網站的影片或音軌直接擷取到專案的媒體池與時間軸。</Description>
+        <Version>2.0.0</Version>
+        <Description>貼上連結下載 YouTube 等網站的影片或音軌，預覽、設入點出點後放到播放頭、接在結尾或直接拖到時間軸。</Description>
         <FilePath>main.js</FilePath>
     </Plugin>
 </BlackmagicDesign>

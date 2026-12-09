@@ -1,0 +1,84 @@
+<!--
+  YoutubeDownloader 繁體中文版 — DaVinci Resolve Studio panel installer (for all users)
+  © 2026 林上恩. Built by build/package.ps1 with WiX Toolset 5.
+
+  Installs the panel into Resolve's "Workflow Integration Plugins" folder under ProgramData
+  (that is where Resolve looks, so administrator rights are needed) together with its own copy
+  of YoutubeDownloader.exe in "bin", so the panel works without installing the app.
+  Blackmagic's WorkflowIntegration.node is not redistributed: it is copied from the user's own
+  Resolve Studio installation (its Developer examples), and the installer refuses to run
+  without it. Removed again on uninstall; the panel's lists and downloads stay.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package
+      Name="YoutubeDownloader DaVinci Resolve 面板"
+      Manufacturer="林上恩"
+      Version="$(var.Version)"
+      UpgradeCode="6B0F2C1E-8D4A-4E57-9C3B-5A1D7E2F4B90"
+      Scope="perMachine"
+      Language="1028"
+      Codepage="950"
+      Compressed="yes">
+
+    <SummaryInformation Description="YoutubeDownloader DaVinci Resolve 面板 安裝程式" Manufacturer="林上恩" />
+
+    <MajorUpgrade DowngradeErrorMessage="已安裝較新版本的 YoutubeDownloader DaVinci Resolve 面板。" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.RepoDir)\favicon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPCONTACT" Value="林上恩" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/lins58308/YoutubeDownloader-TW" />
+
+    <!-- Resolve Studio ships WorkflowIntegration.node with its developer examples -->
+    <Property Id="RESOLVESAMPLEDIR">
+      <DirectorySearch Id="ResolveSampleDir" Path="[CommonAppDataFolder]Blackmagic Design\DaVinci Resolve\Support\Developer\Workflow Integrations\Examples\SamplePlugin" Depth="0" />
+    </Property>
+    <Property Id="RESOLVENODE">
+      <DirectorySearch Id="ResolveSampleDirForNode" Path="[CommonAppDataFolder]Blackmagic Design\DaVinci Resolve\Support\Developer\Workflow Integrations\Examples\SamplePlugin" Depth="0">
+        <FileSearch Id="ResolveNodeFile" Name="WorkflowIntegration.node" />
+      </DirectorySearch>
+    </Property>
+    <Launch Condition="Installed OR RESOLVENODE"
+            Message="找不到 DaVinci Resolve Studio 的 Workflow Integrations 元件。請先安裝 DaVinci Resolve Studio 18.5 以上版本（免費版不支援面板），再執行這個安裝程式。" />
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="BmdFolder" Name="Blackmagic Design">
+        <Directory Id="ResolveFolder" Name="DaVinci Resolve">
+          <Directory Id="ResolveSupportFolder" Name="Support">
+            <Directory Id="PluginsFolder" Name="Workflow Integration Plugins">
+              <Directory Id="INSTALLFOLDER" Name="YoutubeDownloader" />
+            </Directory>
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <!-- The panel (main.js, page, styles) and bin\YoutubeDownloader.exe -->
+    <ComponentGroup Id="PanelFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.SourceDir)\**" />
+    </ComponentGroup>
+
+    <!-- Blackmagic's module, copied from the installed Resolve -->
+    <ComponentGroup Id="ResolveModule" Directory="INSTALLFOLDER">
+      <Component Id="WorkflowIntegrationNode" Guid="3D7A9E21-4C6B-4F0A-8E15-B2C9D04A6F73">
+        <CopyFile Id="CopyWorkflowIntegrationNode" SourceProperty="RESOLVESAMPLEDIR" SourceName="WorkflowIntegration.node" DestinationDirectory="INSTALLFOLDER" />
+        <RemoveFile Id="RemoveWorkflowIntegrationNode" Name="WorkflowIntegration.node" On="uninstall" />
+        <RegistryValue Root="HKLM" Key="Software\林上恩\YoutubeDownloader-TW\ResolvePlugin" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="YoutubeDownloader DaVinci Resolve 面板" Level="1">
+      <ComponentGroupRef Id="PanelFiles" />
+      <ComponentGroupRef Id="ResolveModule" />
+    </Feature>
+
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.RepoDir)\build\dialog.bmp" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.RepoDir)\build\banner.bmp" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT"
+              Value="重新啟動 DaVinci Resolve Studio，再從「工作區 → Workflow Integrations → YoutubeDownloader」開啟面板。" />
+  </Package>
+</Wix>
