@@ -1,0 +1,414 @@
+<UserControl
+    x:Class="YoutubeDownloader.Views.Components.AccountView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:asyncImageLoader="clr-namespace:AsyncImageLoader;assembly=AsyncImageLoader.Avalonia"
+    xmlns:components="clr-namespace:YoutubeDownloader.ViewModels.Components"
+    xmlns:google="clr-namespace:YoutubeDownloader.Core.Google;assembly=YoutubeDownloader.Core"
+    xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    x:Name="Root"
+    x:DataType="components:AccountViewModel">
+    <Grid>
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        IsVisible="{Binding !IsWebSigningIn}"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            MaxWidth="720"
+            Margin="28,4,28,28"
+            Spacing="16">
+
+            <!--  Error  -->
+            <Border
+                Padding="14,10"
+                Background="#26FF5A52"
+                CornerRadius="9"
+                IsVisible="{Binding HasError}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <materialIcons:MaterialIcon
+                        Width="16"
+                        Height="16"
+                        Foreground="{StaticResource DangerBrush}"
+                        Kind="AlertCircleOutline" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Text="{Binding ErrorText}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <!--  ===== Sign in (Chrome first, in-app as alternative) =====  -->
+            <Border
+                Padding="30"
+                Classes="group"
+                IsVisible="{Binding ShowWebSignIn}">
+                <StackPanel HorizontalAlignment="Center" Spacing="12">
+                    <Border
+                        Width="64"
+                        Height="64"
+                        HorizontalAlignment="Center"
+                        Background="{StaticResource AccentSoftBrush}"
+                        CornerRadius="32">
+                        <materialIcons:MaterialIcon
+                            Width="30"
+                            Height="30"
+                            Foreground="{StaticResource AccentBrush}"
+                            Kind="Google" />
+                    </Border>
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        FontSize="16"
+                        FontWeight="SemiBold"
+                        Text="{Binding LocalizationManager.AccountWebSignInTitle}" />
+                    <TextBlock
+                        MaxWidth="460"
+                        HorizontalAlignment="Center"
+                        Classes="secondary"
+                        LineHeight="20"
+                        Text="{Binding LocalizationManager.AccountWebSignInMessage}"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+
+                    <StackPanel
+                        Margin="0,6,0,0"
+                        HorizontalAlignment="Center"
+                        IsVisible="{Binding !IsSigningIn}"
+                        Spacing="10">
+                        <Button
+                            x:Name="WebSignInButton"
+                            Padding="18,9"
+                            HorizontalAlignment="Center"
+                            AutomationProperties.Name="{Binding LocalizationManager.AccountWebSignInButton}"
+                            Classes="accent"
+                            Command="{Binding StartWebSignInCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <materialIcons:MaterialIcon
+                                    Width="16"
+                                    Height="16"
+                                    Kind="Google" />
+                                <TextBlock VerticalAlignment="Center" Text="{Binding LocalizationManager.AccountWebSignInButton}" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            x:Name="ChromeSignInButton"
+                            Width="NaN"
+                            HorizontalAlignment="Center"
+                            AutomationProperties.Name="{Binding LocalizationManager.AccountChromeSignInLink}"
+                            Classes="ghost"
+                            Command="{Binding ChromeSignInCommand}">
+                            <TextBlock
+                                Margin="10,0"
+                                Classes="tertiary"
+                                Text="{Binding LocalizationManager.AccountChromeSignInLink}" />
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel
+                        Margin="0,6,0,0"
+                        HorizontalAlignment="Center"
+                        IsVisible="{Binding IsSigningIn}"
+                        Spacing="10">
+                        <ProgressBar Width="180" IsIndeterminate="True" />
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            Classes="secondary"
+                            Text="{Binding LocalizationManager.AccountWaitingForBrowser}" />
+                        <Button
+                            x:Name="CancelChromeSignInButton"
+                            HorizontalAlignment="Center"
+                            Command="{Binding CancelSignInCommand}"
+                            Content="{Binding LocalizationManager.CancelButton}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!--  ===== OAuth client setup =====  -->
+            <Border
+                Padding="22"
+                Classes="group"
+                IsVisible="{Binding ShowCredentialsForm}">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border
+                            Width="40"
+                            Height="40"
+                            Background="{StaticResource AccentSoftBrush}"
+                            CornerRadius="20">
+                            <materialIcons:MaterialIcon
+                                Width="20"
+                                Height="20"
+                                Foreground="{StaticResource AccentBrush}"
+                                Kind="KeyChain" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock
+                                FontSize="15"
+                                FontWeight="SemiBold"
+                                Text="{Binding LocalizationManager.AccountSetupTitle}" />
+                            <TextBlock Classes="tertiary" Text="{Binding LocalizationManager.AccountSetupSubtitle}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <TextBlock
+                        Classes="secondary"
+                        LineHeight="21"
+                        Text="{Binding LocalizationManager.AccountSetupSteps}"
+                        TextWrapping="Wrap" />
+
+                    <Button
+                        HorizontalAlignment="Left"
+                        Classes="chip"
+                        Command="{Binding OpenCloudConsoleCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <materialIcons:MaterialIcon
+                                Width="13"
+                                Height="13"
+                                Kind="OpenInNew" />
+                            <TextBlock Text="{Binding LocalizationManager.AccountOpenConsole}" />
+                        </StackPanel>
+                    </Button>
+
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="tertiary" Text="Client ID" />
+                        <TextBox
+                            x:Name="ClientIdTextBox"
+                            PlaceholderText="xxxxxxxx.apps.googleusercontent.com"
+                            Text="{Binding ClientIdInput}" />
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="tertiary" Text="{Binding LocalizationManager.AccountClientSecretLabel}" />
+                        <TextBox
+                            PasswordChar="●"
+                            PlaceholderText="GOCSPX-…"
+                            Text="{Binding ClientSecretInput}" />
+                    </StackPanel>
+
+                    <StackPanel
+                        HorizontalAlignment="Right"
+                        Orientation="Horizontal"
+                        Spacing="8">
+                        <Button
+                            Command="{Binding CancelEditCredentialsCommand}"
+                            Content="{Binding LocalizationManager.CancelButton}"
+                            IsVisible="{Binding IsEditingCredentials}" />
+                        <Button
+                            Classes="accent"
+                            Command="{Binding SaveCredentialsCommand}"
+                            Content="{Binding LocalizationManager.AccountSaveCredentials}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!--  ===== Signed in =====  -->
+            <StackPanel IsVisible="{Binding ShowProfile}" Spacing="16">
+                <Border Padding="18" Classes="group">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border
+                            Width="52"
+                            Height="52"
+                            Background="{StaticResource AccentBrush}"
+                            ClipToBounds="True"
+                            CornerRadius="26">
+                            <Panel>
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    FontSize="22"
+                                    FontWeight="Bold"
+                                    Foreground="#0B0B0D"
+                                    Text="{Binding AccountInitial}" />
+                                <Image asyncImageLoader:ImageLoader.Source="{Binding ProfilePictureUrl}" Stretch="UniformToFill" />
+                            </Panel>
+                        </Border>
+                        <StackPanel
+                            Grid.Column="1"
+                            Margin="14,0"
+                            VerticalAlignment="Center"
+                            Spacing="2">
+                            <TextBlock
+                                FontSize="15"
+                                FontWeight="SemiBold"
+                                Text="{Binding ProfileName}" />
+                            <TextBlock Classes="tertiary" Text="{Binding ProfileDetail}" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="6">
+                            <Button
+                                AutomationProperties.Name="{Binding LocalizationManager.AccountEditCredentials}"
+                                Command="{Binding EditCredentialsCommand}"
+                                IsVisible="{Binding CanEditCredentials}"
+                                ToolTip.Tip="{Binding LocalizationManager.AccountEditCredentials}">
+                                <materialIcons:MaterialIcon
+                                    Width="15"
+                                    Height="15"
+                                    Kind="KeyChain" />
+                            </Button>
+                            <Button
+                                AutomationProperties.Name="{Binding LocalizationManager.AccountEnableMemberDownloads}"
+                                Classes="chip"
+                                Command="{Binding StartWebSignInCommand}"
+                                IsVisible="{Binding CanEnableMemberDownloads}"
+                                ToolTip.Tip="{Binding LocalizationManager.AccountEnableMemberDownloadsTip}">
+                                <TextBlock Text="{Binding LocalizationManager.AccountEnableMemberDownloads}" />
+                            </Button>
+                            <Button
+                                x:Name="SignOutButton"
+                                Command="{Binding SignOutCommand}"
+                                Content="{Binding LocalizationManager.LogOutButton}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!--  Library shortcuts  -->
+                <UniformGrid Margin="-6,0" Rows="1">
+                    <Button
+                        Margin="6,0"
+                        Padding="16,14"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        AutomationProperties.Name="{Binding LocalizationManager.AccountLikedVideos}"
+                        Command="{Binding OpenLikedVideosCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <materialIcons:MaterialIcon
+                                Width="22"
+                                Height="22"
+                                Foreground="{StaticResource AccentBrush}"
+                                Kind="ThumbUpOutline" />
+                            <StackPanel Spacing="1">
+                                <TextBlock FontWeight="SemiBold" Text="{Binding LocalizationManager.AccountLikedVideos}" />
+                                <TextBlock
+                                    Classes="tertiary"
+                                    FontSize="11.5"
+                                    Text="{Binding LocalizationManager.AccountLikedVideosHint}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        Margin="6,0"
+                        Padding="16,14"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        AutomationProperties.Name="{Binding LocalizationManager.AccountWatchLater}"
+                        Command="{Binding OpenWatchLaterCommand}"
+                        IsVisible="{Binding IsWebSignedIn}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <materialIcons:MaterialIcon
+                                Width="22"
+                                Height="22"
+                                Foreground="{StaticResource WarningBrush}"
+                                Kind="ClockOutline" />
+                            <StackPanel Spacing="1">
+                                <TextBlock FontWeight="SemiBold" Text="{Binding LocalizationManager.AccountWatchLater}" />
+                                <TextBlock
+                                    Classes="tertiary"
+                                    FontSize="11.5"
+                                    Text="{Binding LocalizationManager.AccountLikedVideosHint}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        Margin="6,0"
+                        Padding="16,14"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        AutomationProperties.Name="{Binding LocalizationManager.AccountPlaylists}"
+                        Command="{Binding LoadPlaylistsCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <materialIcons:MaterialIcon
+                                Width="22"
+                                Height="22"
+                                Foreground="{StaticResource BlueBrush}"
+                                Kind="PlaylistPlay" />
+                            <StackPanel Spacing="1">
+                                <TextBlock FontWeight="SemiBold" Text="{Binding LocalizationManager.AccountPlaylists}" />
+                                <TextBlock
+                                    Classes="tertiary"
+                                    FontSize="11.5"
+                                    Text="{Binding LocalizationManager.AccountRefreshHint}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" />
+
+                <TextBlock Classes="sectionHeader" Text="{Binding LocalizationManager.AccountPlaylists}" />
+                <ItemsControl ItemsSource="{Binding Playlists}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="google:ApiPlaylist">
+                            <Border
+                                Padding="10,8"
+                                Classes="downloadRow"
+                                CornerRadius="9">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Border
+                                        Width="96"
+                                        Height="54"
+                                        Background="#14FFFFFF"
+                                        ClipToBounds="True"
+                                        CornerRadius="6">
+                                        <Image asyncImageLoader:ImageLoader.Source="{Binding ThumbnailUrl}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        Margin="14,0"
+                                        VerticalAlignment="Center"
+                                        Spacing="3">
+                                        <TextBlock
+                                            FontWeight="SemiBold"
+                                            Text="{Binding Title}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="tertiary" Text="{Binding ItemCount, StringFormat='{}{0} 部影片'}" />
+                                    </StackPanel>
+                                    <Button
+                                        Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        Command="{Binding #Root.DataContext.OpenPlaylistCommand}"
+                                        CommandParameter="{Binding}"
+                                        Content="{Binding #Root.DataContext.LocalizationManager.AccountOpenPlaylist}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+
+    <!--  ===== In-app Google sign-in window =====  -->
+    <Grid
+        Margin="28,4,28,24"
+        IsVisible="{Binding IsWebSigningIn}"
+        RowDefinitions="Auto,*">
+        <Grid Margin="0,0,0,12" ColumnDefinitions="Auto,*,Auto">
+            <materialIcons:MaterialIcon
+                Width="18"
+                Height="18"
+                Foreground="{StaticResource AccentBrush}"
+                Kind="ShieldLockOutline" />
+            <TextBlock
+                Grid.Column="1"
+                Margin="10,0"
+                VerticalAlignment="Center"
+                Classes="secondary"
+                Text="{Binding LocalizationManager.AccountWebSignInHint}" />
+            <Button
+                x:Name="CancelWebSignInButton"
+                Grid.Column="2"
+                AutomationProperties.Name="{Binding LocalizationManager.CancelButton}"
+                Command="{Binding CancelWebSignInCommand}"
+                Content="{Binding LocalizationManager.CancelButton}" />
+        </Grid>
+        <Border
+            Grid.Row="1"
+            Background="#FFFFFF"
+            ClipToBounds="True"
+            CornerRadius="12">
+            <Panel x:Name="SignInPanel" IsVisible="{Binding !Dialogs.IsDialogOpen}" />
+        </Border>
+    </Grid>
+    </Grid>
+</UserControl>

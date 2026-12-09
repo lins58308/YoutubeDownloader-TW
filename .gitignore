@@ -1,0 +1,25 @@
+# User-specific files
+.vs/
+.idea/
+*.suo
+*.user
+
+# Build results
+bin/
+obj/
+
+# Avalonia
+.avalonia-build-tasks/
+
+# Test results
+TestResults/
+
+# Packaging output and local tools
+dist/
+publish/
+.tools/
+build/tools-cache/
+*.restoring
+
+# Developer's Google OAuth client (built into release exes, never committed)
+GoogleOAuth.props

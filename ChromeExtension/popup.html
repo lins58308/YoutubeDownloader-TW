@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>YoutubeDownloader</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/32.png" width="22" height="22" alt="" />
+      <span class="brand">YoutubeDownloader</span>
+    </header>
+
+    <section class="page">
+      <div id="title" class="title">讀取中…</div>
+      <div id="host" class="host"></div>
+    </section>
+
+    <div id="actions" class="actions">
+      <button id="video" class="primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14v-2H5v2zm7-18v10.17l-3.59-3.58L7 10l5 5 5-5-1.41-1.41L13 12.17V2h-1z" /></svg>
+        下載影片
+      </button>
+      <button id="audio" class="secondary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z" /></svg>
+        只下載音訊
+      </button>
+    </div>
+
+    <p id="unsupported" class="note hidden">這個頁面不是網頁（例如 Chrome 設定頁），無法下載。</p>
+    <p id="sent" class="note ok hidden">已送到 YoutubeDownloader，請切到程式確認下載。</p>
+
+    <p class="note">第一次使用時，Chrome 會詢問是否開啟 YoutubeDownloader，勾選「一律允許」後按「開啟」即可。也可以在任何連結或影片上按右鍵下載。</p>
+
+    <footer>© 2026 林上恩 · YoutubeDownloader 繁體中文版</footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

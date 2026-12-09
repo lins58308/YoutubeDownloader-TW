@@ -1,0 +1,944 @@
+<UserControl
+    x:Class="YoutubeDownloader.Views.Components.DashboardView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:asyncImageLoader="clr-namespace:AsyncImageLoader;assembly=AsyncImageLoader.Avalonia"
+    xmlns:components="clr-namespace:YoutubeDownloader.ViewModels.Components"
+    xmlns:converters="clr-namespace:YoutubeDownloader.Converters"
+    xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:videos="clr-namespace:YoutubeExplode.Videos;assembly=YoutubeExplode"
+    x:Name="Root"
+    x:DataType="components:DashboardViewModel"
+    Loaded="UserControl_OnLoaded">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="52,*,Auto">
+
+        <!--  ============ Unified toolbar ============  -->
+        <Border
+            Grid.Row="0"
+            Grid.Column="0"
+            Grid.ColumnSpan="2"
+            Background="{StaticResource ToolbarBrush}"
+            BorderBrush="{StaticResource HairlineBrush}"
+            BorderThickness="0,0,0,1"
+            PointerPressed="TitleBar_OnPointerPressed">
+            <!--  Last column is reserved for the Windows caption buttons  -->
+            <Grid ColumnDefinitions="Auto,*,Auto,146">
+                <!--  Sidebar toggle + app identity (same width as the sidebar)  -->
+                <Border
+                    Grid.Column="0"
+                    Width="{Binding SidebarWidth}"
+                    Classes="sidebar"
+                    ClipToBounds="True">
+                    <StackPanel
+                        Margin="10,0,0,0"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal"
+                        Spacing="8">
+                        <Button
+                            x:Name="SidebarToggleButton"
+                            Classes="ghost"
+                            Command="{Binding ToggleSidebarCommand}"
+                            ToolTip.Tip="{Binding LocalizationManager.ToggleSidebarTooltip}" AutomationProperties.Name="{Binding LocalizationManager.ToggleSidebarTooltip}">
+                            <materialIcons:MaterialIcon
+                                Width="18"
+                                Height="18"
+                                Kind="Menu" />
+                        </Button>
+                        <Image
+                            Width="20"
+                            Height="20"
+                            IsVisible="{Binding !IsSidebarCollapsed}"
+                            Source="/favicon.png" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="13.5"
+                            FontWeight="SemiBold"
+                            IsVisible="{Binding !IsSidebarCollapsed}"
+                            Text="YoutubeDownloader" />
+                    </StackPanel>
+                </Border>
+
+                <!--  Search field  -->
+                <TextBox
+                    x:Name="QueryTextBox"
+                    Grid.Column="1"
+                    MaxWidth="640"
+                    Margin="16,0,12,0"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Center"
+                    AcceptsReturn="True"
+                    Classes="search"
+                    MaxLines="1"
+                    PlaceholderText="{Binding LocalizationManager.QueryPlaceholderText}"
+                    ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                    ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                    Text="{Binding Query}"
+                    TextWrapping="NoWrap"
+                    ToolTip.Tip="{Binding LocalizationManager.QueryTooltip}" AutomationProperties.Name="{Binding LocalizationManager.QueryTooltip}">
+                    <TextBox.InnerLeftContent>
+                        <materialIcons:MaterialIcon
+                            Width="16"
+                            Height="16"
+                            Margin="10,0,6,0"
+                            Foreground="{StaticResource TextTertiaryBrush}"
+                            Kind="Magnify" />
+                    </TextBox.InnerLeftContent>
+                    <TextBox.InnerRightContent>
+                        <Button
+                            Margin="0,0,6,0"
+                            VerticalAlignment="Center"
+                            Classes="chip"
+                            Command="{Binding PasteAndProcessCommand}"
+                            ToolTip.Tip="{Binding LocalizationManager.PasteTooltip}" AutomationProperties.Name="{Binding LocalizationManager.PasteTooltip}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <materialIcons:MaterialIcon
+                                    Width="12"
+                                    Height="12"
+                                    Kind="ContentPaste" />
+                                <TextBlock VerticalAlignment="Center" Text="Ctrl+V" />
+                            </StackPanel>
+                        </Button>
+                    </TextBox.InnerRightContent>
+                </TextBox>
+
+                <StackPanel
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="4">
+                    <!--  Primary action  -->
+                    <Button
+                        x:Name="ProcessQueryButton"
+                        Margin="0,0,8,0"
+                        AutomationProperties.Name="{Binding PrimaryActionText}"
+                        Classes="accent"
+                        Command="{Binding ProcessQueryCommand}"
+                        IsDefault="False">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <materialIcons:MaterialIcon
+                                Width="15"
+                                Height="15"
+                                Kind="ArrowDownCircleOutline" />
+                            <TextBlock VerticalAlignment="Center" Text="{Binding PrimaryActionText}" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        Classes="ghost"
+                        Command="{Binding OpenDownloadsFolderCommand}"
+                        ToolTip.Tip="{Binding LocalizationManager.OpenDownloadsFolderTooltip}" AutomationProperties.Name="{Binding LocalizationManager.OpenDownloadsFolderTooltip}">
+                        <materialIcons:MaterialIcon
+                            Width="18"
+                            Height="18"
+                            Kind="FolderOutline" />
+                    </Button>
+                    <Button
+                        Classes="ghost"
+                        Command="{Binding ShowSettingsCommand}"
+                        ToolTip.Tip="{Binding LocalizationManager.SettingsTooltip}" AutomationProperties.Name="{Binding LocalizationManager.SettingsTooltip}">
+                        <materialIcons:MaterialIcon
+                            Width="18"
+                            Height="18"
+                            Kind="CogOutline" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!--  ============ Sidebar (collapsible) ============  -->
+        <Border
+            x:Name="Sidebar"
+            Grid.Row="1"
+            Grid.Column="0"
+            Width="{Binding SidebarWidth}"
+            Background="{StaticResource SidebarBrush}"
+            BorderBrush="{StaticResource HairlineBrush}"
+            BorderThickness="0,0,1,0"
+            Classes="sidebar"
+            Classes.collapsed="{Binding IsSidebarCollapsed}"
+            ClipToBounds="True">
+            <DockPanel Margin="10,4,10,10">
+                <!--  Bottom items  -->
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border
+                        Height="1"
+                        Margin="6,6,6,8"
+                        Background="{StaticResource HairlineBrush}" />
+                        <Button
+                            Classes="nav"
+                            Classes.selected="{Binding IsAccountPage}"
+                            Command="{Binding ShowAccountCommand}"
+                            ToolTip.Tip="{Binding LocalizationManager.NavAccount}" AutomationProperties.Name="{Binding LocalizationManager.NavAccount}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <materialIcons:MaterialIcon Classes="navIcon" Kind="AccountCircleOutline" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding LocalizationManager.NavAccount}" />
+                            </Grid>
+                        </Button>
+                        <Button
+                            Classes="nav"
+                            Command="{Binding ShowSettingsCommand}"
+                            ToolTip.Tip="{Binding LocalizationManager.NavSettings}" AutomationProperties.Name="{Binding LocalizationManager.NavSettings}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <materialIcons:MaterialIcon Classes="navIcon" Kind="CogOutline" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding LocalizationManager.NavSettings}" />
+                            </Grid>
+                        </Button>
+                </StackPanel>
+
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Classes="sectionHeader" Text="{Binding LocalizationManager.SidebarLibraryHeader}" />
+                        <Button
+                            Classes="nav"
+                            Classes.selected="{Binding IsNavAllSelected}"
+                            Command="{Binding ShowAllDownloadsCommand}"
+                            ToolTip.Tip="{Binding LocalizationManager.NavAllDownloads}" AutomationProperties.Name="{Binding LocalizationManager.NavAllDownloads}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <materialIcons:MaterialIcon Classes="navIcon" Kind="TrayArrowDown" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding LocalizationManager.NavAllDownloads}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Classes="tertiary"
+                                    Text="{Binding TotalCount}" />
+                            </Grid>
+                        </Button>
+                        <Button
+                            Classes="nav"
+                            Classes.selected="{Binding IsNavActiveSelected}"
+                            Command="{Binding ShowActiveDownloadsCommand}"
+                            ToolTip.Tip="{Binding LocalizationManager.NavActive}" AutomationProperties.Name="{Binding LocalizationManager.NavActive}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <materialIcons:MaterialIcon Classes="navIcon" Kind="ProgressDownload" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding LocalizationManager.NavActive}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Classes="tertiary"
+                                    Text="{Binding ActiveCount}" />
+                            </Grid>
+                        </Button>
+                        <Button
+                            Classes="nav"
+                            Classes.selected="{Binding IsNavCompletedSelected}"
+                            Command="{Binding ShowCompletedDownloadsCommand}"
+                            ToolTip.Tip="{Binding LocalizationManager.NavCompleted}" AutomationProperties.Name="{Binding LocalizationManager.NavCompleted}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <materialIcons:MaterialIcon Classes="navIcon" Kind="CheckCircleOutline" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding LocalizationManager.NavCompleted}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Classes="tertiary"
+                                    Text="{Binding CompletedCount}" />
+                            </Grid>
+                        </Button>
+                        <Button
+                            Classes="nav"
+                            Classes.selected="{Binding IsNavFailedSelected}"
+                            Command="{Binding ShowFailedDownloadsCommand}"
+                            ToolTip.Tip="{Binding LocalizationManager.NavFailed}" AutomationProperties.Name="{Binding LocalizationManager.NavFailed}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <materialIcons:MaterialIcon Classes="navIcon" Kind="AlertCircleOutline" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding LocalizationManager.NavFailed}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Classes="tertiary"
+                                    Text="{Binding FailedCount}" />
+                            </Grid>
+                        </Button>
+
+                        <TextBlock Classes="sectionHeader" Text="{Binding LocalizationManager.SidebarDiscoverHeader}" />
+                        <Border Classes="sectionGap" />
+                        <Button
+                            Classes="nav"
+                            Classes.selected="{Binding IsSearchPage}"
+                            Command="{Binding ShowSearchCommand}"
+                            ToolTip.Tip="{Binding LocalizationManager.NavSearch}" AutomationProperties.Name="{Binding LocalizationManager.NavSearch}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <materialIcons:MaterialIcon Classes="navIcon" Kind="Magnify" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding LocalizationManager.NavSearch}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Classes="tertiary"
+                                    Text="{Binding SearchResults.Count}">
+                                    <TextBlock.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="HasSearchResults" />
+                                            <Binding Path="!IsSidebarCollapsed" />
+                                        </MultiBinding>
+                                    </TextBlock.IsVisible>
+                                </TextBlock>
+                            </Grid>
+                        </Button>
+                        <Button
+                            Classes="nav"
+                            Classes.selected="{Binding IsBrowserPage}"
+                            Command="{Binding ShowBrowserCommand}"
+                            ToolTip.Tip="{Binding LocalizationManager.NavBrowser}" AutomationProperties.Name="{Binding LocalizationManager.NavBrowser}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <materialIcons:MaterialIcon Classes="navIcon" Kind="Earth" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding LocalizationManager.NavBrowser}" />
+                            </Grid>
+                        </Button>
+                        <Button
+                            Classes="nav"
+                            Command="{Binding ShowGenericDownloadSetupCommand}"
+                            ToolTip.Tip="{Binding LocalizationManager.NavOtherSites}" AutomationProperties.Name="{Binding LocalizationManager.NavOtherSites}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <materialIcons:MaterialIcon Classes="navIcon" Kind="Web" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding LocalizationManager.NavOtherSites}" />
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!--  ============ Content ============  -->
+        <Border
+            Grid.Row="1"
+            Grid.Column="1"
+            Background="{StaticResource ContentBrush}">
+            <Grid RowDefinitions="Auto,*">
+                <!--  Page header  -->
+                <Grid
+                    Grid.Row="0"
+                    Margin="28,20,24,12"
+                    ColumnDefinitions="*,Auto"
+                    IsVisible="{Binding HasPageHeader}">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock
+                            Classes="title"
+                            Text="{Binding PageTitle}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Classes="tertiary"
+                            Text="{Binding PageSubtitle}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <!--  Downloads page tools  -->
+                    <StackPanel
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding IsDownloadsPage}"
+                        Orientation="Horizontal"
+                        Spacing="4">
+                        <TextBox
+                            x:Name="FilterTextBox"
+                            Width="200"
+                            Margin="0,0,6,0"
+                            PlaceholderText="{Binding LocalizationManager.FilterPlaceholderText}"
+                            Text="{Binding FilterText}">
+                            <TextBox.InnerLeftContent>
+                                <materialIcons:MaterialIcon
+                                    Width="14"
+                                    Height="14"
+                                    Margin="9,0,0,0"
+                                    Foreground="{StaticResource TextTertiaryBrush}"
+                                    Kind="FilterVariant" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
+                        <Button
+                            Classes="ghost"
+                            Command="{Binding OpenDownloadsFolderCommand}"
+                            ToolTip.Tip="{Binding LocalizationManager.OpenDownloadsFolderTooltip}" AutomationProperties.Name="{Binding LocalizationManager.OpenDownloadsFolderTooltip}">
+                            <materialIcons:MaterialIcon
+                                Width="17"
+                                Height="17"
+                                Kind="FolderOpenOutline" />
+                        </Button>
+                        <Button Classes="ghost" ToolTip.Tip="{Binding LocalizationManager.MoreActionsTooltip}" AutomationProperties.Name="{Binding LocalizationManager.MoreActionsTooltip}">
+                            <materialIcons:MaterialIcon
+                                Width="18"
+                                Height="18"
+                                Kind="DotsHorizontal" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Command="{Binding RemoveSuccessfulDownloadsCommand}" Header="{Binding LocalizationManager.ContextMenuRemoveSuccessful}" />
+                                    <MenuItem Command="{Binding RemoveInactiveDownloadsCommand}" Header="{Binding LocalizationManager.ContextMenuRemoveInactive}" />
+                                    <MenuItem Command="{Binding RestartFailedDownloadsCommand}" Header="{Binding LocalizationManager.ContextMenuRestartFailed}" />
+                                    <MenuItem Command="{Binding CancelAllDownloadsCommand}" Header="{Binding LocalizationManager.ContextMenuCancelAll}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </StackPanel>
+
+                    <!--  Search page tools  -->
+                    <Button
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Command="{Binding DownloadSearchResultsBatchCommand}"
+                        IsVisible="{Binding IsSearchPage}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <materialIcons:MaterialIcon
+                                Width="15"
+                                Height="15"
+                                Kind="PlaylistCheck" />
+                            <TextBlock VerticalAlignment="Center" Text="{Binding LocalizationManager.DownloadSelectedButton}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <!--  Downloads page  -->
+                <Panel Grid.Row="1" IsVisible="{Binding IsDownloadsPage}">
+                    <ScrollViewer
+                        HorizontalScrollBarVisibility="Disabled"
+                        IsVisible="{Binding HasFilteredDownloads}"
+                        VerticalScrollBarVisibility="Auto">
+                        <ItemsControl Margin="16,0,16,16" ItemsSource="{Binding FilteredDownloads}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="components:DownloadViewModel">
+                                    <Border
+                                        x:Name="RowBorder"
+                                        Padding="12,8"
+                                        Classes="downloadRow"
+                                        CornerRadius="9"
+                                        DoubleTapped="DownloadRow_OnDoubleTapped">
+                                        <Border.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem
+                                                    Command="{Binding OpenFileCommand}"
+                                                    Header="{Binding LocalizationManager.PlayTooltip}"
+                                                    IsVisible="{Binding IsCompleted}" />
+                                                <MenuItem
+                                                    Command="{Binding ShowFileCommand}"
+                                                    Header="{Binding LocalizationManager.ShowFileTooltip}"
+                                                    IsVisible="{Binding IsCompleted}" />
+                                                <MenuItem
+                                                    Command="{Binding CopyErrorMessageCommand}"
+                                                    Header="{Binding LocalizationManager.ClickToCopyErrorTooltip}"
+                                                    IsVisible="{Binding IsFailed}" />
+                                                <MenuItem
+                                                    Command="{Binding CancelCommand}"
+                                                    Header="{Binding LocalizationManager.CancelDownloadTooltip}"
+                                                    IsVisible="{Binding IsActive}" />
+                                                <MenuItem
+                                                    Command="{Binding #Root.DataContext.RestartDownloadCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Header="{Binding LocalizationManager.RestartDownloadTooltip}"
+                                                    IsVisible="{Binding IsCanceledOrFailed}" />
+                                                <MenuItem
+                                                    Command="{Binding #Root.DataContext.RemoveDownloadCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Header="{Binding LocalizationManager.RemoveDownloadTooltip}" />
+                                            </ContextMenu>
+                                        </Border.ContextMenu>
+                                        <Grid ColumnDefinitions="Auto,*,180,Auto">
+                                            <!--  Thumbnail  -->
+                                            <Border
+                                                Grid.Column="0"
+                                                Width="72"
+                                                Height="41"
+                                                Background="#14FFFFFF"
+                                                ClipToBounds="True"
+                                                CornerRadius="6">
+                                                <Panel>
+                                                    <materialIcons:MaterialIcon
+                                                        Width="18"
+                                                        Height="18"
+                                                        Foreground="{StaticResource TextTertiaryBrush}"
+                                                        IsVisible="{Binding IsGeneric}"
+                                                        Kind="Web" />
+                                                    <Image asyncImageLoader:ImageLoader.Source="{Binding Video, Converter={x:Static converters:VideoToThumbnailUrlConverter.Small}}" Stretch="UniformToFill" />
+                                                    <Border
+                                                        Margin="0,0,3,3"
+                                                        Padding="4,0"
+                                                        HorizontalAlignment="Right"
+                                                        VerticalAlignment="Bottom"
+                                                        Background="{StaticResource ThumbOverlayBrush}"
+                                                        CornerRadius="3"
+                                                        IsVisible="{Binding DurationText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                        <TextBlock
+                                                            FontSize="9.5"
+                                                            FontWeight="SemiBold"
+                                                            Foreground="White"
+                                                            Text="{Binding DurationText}" />
+                                                    </Border>
+                                                </Panel>
+                                            </Border>
+
+                                            <!--  Title / meta  -->
+                                            <StackPanel
+                                                Grid.Column="1"
+                                                Margin="14,0,16,0"
+                                                VerticalAlignment="Center"
+                                                Spacing="3">
+                                                <TextBlock
+                                                    FontWeight="SemiBold"
+                                                    Text="{Binding Title}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    ToolTip.Tip="{Binding Title}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock
+                                                        MaxWidth="260"
+                                                        VerticalAlignment="Center"
+                                                        Classes="tertiary"
+                                                        Text="{Binding Subtitle}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <Border
+                                                        VerticalAlignment="Center"
+                                                        Classes="badge"
+                                                        IsVisible="{Binding FormatLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                        <TextBlock Text="{Binding FormatLabel}" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </StackPanel>
+
+                                            <!--  Status  -->
+                                            <Panel Grid.Column="2" VerticalAlignment="Center">
+                                                <!--  In progress  -->
+                                                <StackPanel IsVisible="{Binding IsStarted}" Spacing="6">
+                                                    <Grid ColumnDefinitions="Auto,*">
+                                                        <TextBlock
+                                                            FontSize="12"
+                                                            FontWeight="SemiBold"
+                                                            Text="{Binding Progress.Current}" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            HorizontalAlignment="Right"
+                                                            Classes="tertiary"
+                                                            FontSize="11.5"
+                                                            Text="{Binding RemainingText}" />
+                                                    </Grid>
+                                                    <ProgressBar
+                                                        IsIndeterminate="{Binding IsProgressIndeterminate}"
+                                                        Maximum="1"
+                                                        Minimum="0"
+                                                        Value="{Binding Progress.Current.Fraction, Mode=OneWay}" />
+                                                </StackPanel>
+
+                                                <!--  Queued  -->
+                                                <StackPanel
+                                                    IsVisible="{Binding IsEnqueued}"
+                                                    Orientation="Horizontal"
+                                                    Spacing="6">
+                                                    <materialIcons:MaterialIcon
+                                                        Width="14"
+                                                        Height="14"
+                                                        Foreground="{StaticResource TextTertiaryBrush}"
+                                                        Kind="ClockOutline" />
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        Classes="tertiary"
+                                                        Text="{Binding LocalizationManager.DownloadStatusEnqueued}" />
+                                                </StackPanel>
+
+                                                <!--  Completed  -->
+                                                <StackPanel
+                                                    IsVisible="{Binding IsCompleted}"
+                                                    Orientation="Horizontal"
+                                                    Spacing="6">
+                                                    <materialIcons:MaterialIcon
+                                                        Width="15"
+                                                        Height="15"
+                                                        Foreground="{StaticResource AccentBrush}"
+                                                        Kind="CheckCircle" />
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        FontSize="12"
+                                                        Foreground="{StaticResource AccentBrush}"
+                                                        Text="{Binding LocalizationManager.DownloadStatusCompleted}" />
+                                                </StackPanel>
+
+                                                <!--  Canceled  -->
+                                                <StackPanel
+                                                    IsVisible="{Binding IsCanceled}"
+                                                    Orientation="Horizontal"
+                                                    Spacing="6">
+                                                    <materialIcons:MaterialIcon
+                                                        Width="15"
+                                                        Height="15"
+                                                        Foreground="{StaticResource TextTertiaryBrush}"
+                                                        Kind="CancelCircleOutline" />
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        Classes="tertiary"
+                                                        Text="{Binding LocalizationManager.DownloadStatusCanceled}" />
+                                                </StackPanel>
+
+                                                <!--  Failed (click to copy the error)  -->
+                                                <Button
+                                                    Padding="0"
+                                                    HorizontalAlignment="Left"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    Classes="ghost"
+                                                    Command="{Binding CopyErrorMessageCommand}"
+                                                    IsVisible="{Binding IsFailed}"
+                                                    Width="NaN"
+                                                    ToolTip.Tip="{Binding ErrorMessage}">
+                                                    <StackPanel
+                                                        Margin="4,0"
+                                                        Orientation="Horizontal"
+                                                        Spacing="6">
+                                                        <materialIcons:MaterialIcon
+                                                            Width="15"
+                                                            Height="15"
+                                                            Foreground="{StaticResource DangerBrush}"
+                                                            Kind="AlertCircle" />
+                                                        <TextBlock
+                                                            VerticalAlignment="Center"
+                                                            FontSize="12"
+                                                            Foreground="{StaticResource DangerBrush}"
+                                                            Text="{Binding LocalizationManager.DownloadStatusFailed}" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </Panel>
+
+                                            <!--  Actions  -->
+                                            <StackPanel
+                                                Grid.Column="3"
+                                                Margin="12,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Orientation="Horizontal"
+                                                Spacing="2">
+                                                <Button
+                                                    Classes="ghost accentHover"
+                                                    Command="{Binding OpenFileCommand}"
+                                                    IsVisible="{Binding IsCompleted}"
+                                                    ToolTip.Tip="{Binding LocalizationManager.PlayTooltip}" AutomationProperties.Name="{Binding LocalizationManager.PlayTooltip}">
+                                                    <materialIcons:MaterialIcon
+                                                        Width="17"
+                                                        Height="17"
+                                                        Kind="PlayCircleOutline" />
+                                                </Button>
+                                                <Button
+                                                    Classes="ghost"
+                                                    Command="{Binding ShowFileCommand}"
+                                                    IsVisible="{Binding IsCompleted}"
+                                                    ToolTip.Tip="{Binding LocalizationManager.ShowFileTooltip}" AutomationProperties.Name="{Binding LocalizationManager.ShowFileTooltip}">
+                                                    <materialIcons:MaterialIcon
+                                                        Width="16"
+                                                        Height="16"
+                                                        Kind="FolderOutline" />
+                                                </Button>
+                                                <Button
+                                                    Classes="ghost"
+                                                    Command="{Binding #Root.DataContext.RestartDownloadCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    IsVisible="{Binding IsCanceledOrFailed}"
+                                                    ToolTip.Tip="{Binding LocalizationManager.RestartDownloadTooltip}" AutomationProperties.Name="{Binding LocalizationManager.RestartDownloadTooltip}">
+                                                    <materialIcons:MaterialIcon
+                                                        Width="16"
+                                                        Height="16"
+                                                        Kind="Refresh" />
+                                                </Button>
+                                                <Button
+                                                    Classes="ghost danger"
+                                                    Command="{Binding CancelCommand}"
+                                                    IsVisible="{Binding IsActive}"
+                                                    ToolTip.Tip="{Binding LocalizationManager.CancelDownloadTooltip}" AutomationProperties.Name="{Binding LocalizationManager.CancelDownloadTooltip}">
+                                                    <materialIcons:MaterialIcon
+                                                        Width="16"
+                                                        Height="16"
+                                                        Kind="Close" />
+                                                </Button>
+                                                <Button
+                                                    Classes="ghost danger"
+                                                    Command="{Binding #Root.DataContext.RemoveDownloadCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    IsVisible="{Binding !IsActive}"
+                                                    ToolTip.Tip="{Binding LocalizationManager.RemoveDownloadTooltip}" AutomationProperties.Name="{Binding LocalizationManager.RemoveDownloadTooltip}">
+                                                    <materialIcons:MaterialIcon
+                                                        Width="16"
+                                                        Height="16"
+                                                        Kind="DeleteOutline" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!--  Empty library  -->
+                    <StackPanel
+                        Margin="40,0,40,60"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding ShowLibraryEmptyState}"
+                        Spacing="10">
+                        <Border
+                            Width="64"
+                            Height="64"
+                            HorizontalAlignment="Center"
+                            Background="{StaticResource AccentSoftBrush}"
+                            CornerRadius="32">
+                            <materialIcons:MaterialIcon
+                                Width="30"
+                                Height="30"
+                                Foreground="{StaticResource AccentBrush}"
+                                Kind="TrayArrowDown" />
+                        </Border>
+                        <TextBlock
+                            Margin="0,6,0,0"
+                            HorizontalAlignment="Center"
+                            FontSize="16"
+                            FontWeight="SemiBold"
+                            Text="{Binding LocalizationManager.EmptyDownloadsTitle}" />
+                        <TextBlock
+                            MaxWidth="380"
+                            HorizontalAlignment="Center"
+                            Classes="secondary"
+                            Text="{Binding LocalizationManager.EmptyDownloadsMessage}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <!--  Nothing matches the filter  -->
+                    <StackPanel
+                        Margin="40,0,40,60"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding ShowFilterEmptyState}"
+                        Spacing="8">
+                        <materialIcons:MaterialIcon
+                            Width="36"
+                            Height="36"
+                            Foreground="{StaticResource TextTertiaryBrush}"
+                            Kind="FilterVariantRemove" />
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            FontSize="15"
+                            FontWeight="SemiBold"
+                            Text="{Binding LocalizationManager.EmptyFilterTitle}" />
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            Classes="secondary"
+                            Text="{Binding LocalizationManager.EmptyFilterMessage}" />
+                    </StackPanel>
+                </Panel>
+
+                <!--  Search page  -->
+                <Panel Grid.Row="1" IsVisible="{Binding IsSearchPage}">
+                    <ScrollViewer
+                        HorizontalScrollBarVisibility="Disabled"
+                        IsVisible="{Binding HasSearchResults}"
+                        VerticalScrollBarVisibility="Auto">
+                        <ItemsControl Margin="16,0,16,16" ItemsSource="{Binding SearchResults}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="videos:IVideo">
+                                    <Border
+                                        Padding="12,8"
+                                        Classes="downloadRow"
+                                        CornerRadius="9"
+                                        DoubleTapped="SearchRow_OnDoubleTapped">
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <Border
+                                                Grid.Column="0"
+                                                Width="112"
+                                                Height="63"
+                                                Background="#14FFFFFF"
+                                                ClipToBounds="True"
+                                                CornerRadius="7">
+                                                <Panel>
+                                                    <Image asyncImageLoader:ImageLoader.Source="{Binding Converter={x:Static converters:VideoToThumbnailUrlConverter.Small}}" Stretch="UniformToFill" />
+                                                    <Border
+                                                        Margin="0,0,4,4"
+                                                        Padding="4,1"
+                                                        HorizontalAlignment="Right"
+                                                        VerticalAlignment="Bottom"
+                                                        Background="{StaticResource ThumbOverlayBrush}"
+                                                        CornerRadius="3">
+                                                        <TextBlock
+                                                            FontSize="10"
+                                                            FontWeight="SemiBold"
+                                                            Foreground="White"
+                                                            Text="{Binding Duration, Converter={x:Static converters:DurationToStringConverter.Instance}}" />
+                                                    </Border>
+                                                </Panel>
+                                            </Border>
+
+                                            <StackPanel
+                                                Grid.Column="1"
+                                                Margin="16,0"
+                                                VerticalAlignment="Center"
+                                                Spacing="4">
+                                                <TextBlock
+                                                    FontSize="13.5"
+                                                    FontWeight="SemiBold"
+                                                    MaxLines="2"
+                                                    Text="{Binding Title}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    TextWrapping="Wrap"
+                                                    ToolTip.Tip="{Binding Title}" />
+                                                <TextBlock
+                                                    Classes="tertiary"
+                                                    Text="{Binding Author.ChannelTitle}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+
+                                            <Button
+                                                Grid.Column="2"
+                                                VerticalAlignment="Center"
+                                                Classes="accent"
+                                                Command="{Binding #Root.DataContext.DownloadSearchResultCommand}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip.Tip="{Binding #Root.DataContext.LocalizationManager.DownloadThisTooltip}" AutomationProperties.Name="{Binding #Root.DataContext.LocalizationManager.DownloadThisTooltip}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <materialIcons:MaterialIcon
+                                                        Width="15"
+                                                        Height="15"
+                                                        Kind="Download" />
+                                                    <TextBlock VerticalAlignment="Center" Text="{Binding #Root.DataContext.LocalizationManager.DownloadButton}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!--  Searching  -->
+                    <StackPanel
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding IsSearching}"
+                        Spacing="12">
+                        <ProgressBar Width="160" IsIndeterminate="True" />
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            Classes="secondary"
+                            Text="{Binding LocalizationManager.SearchingText}" />
+                    </StackPanel>
+
+                    <!--  Nothing searched yet  -->
+                    <StackPanel
+                        Margin="40,0,40,60"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding ShowSearchEmptyState}"
+                        Spacing="10">
+                        <Border
+                            Width="64"
+                            Height="64"
+                            HorizontalAlignment="Center"
+                            Background="#1A4A9BFF"
+                            CornerRadius="32">
+                            <materialIcons:MaterialIcon
+                                Width="30"
+                                Height="30"
+                                Foreground="{StaticResource BlueBrush}"
+                                Kind="Magnify" />
+                        </Border>
+                        <TextBlock
+                            Margin="0,6,0,0"
+                            HorizontalAlignment="Center"
+                            FontSize="16"
+                            FontWeight="SemiBold"
+                            Text="{Binding LocalizationManager.EmptySearchTitle}" />
+                        <TextBlock
+                            MaxWidth="380"
+                            HorizontalAlignment="Center"
+                            Classes="secondary"
+                            Text="{Binding LocalizationManager.EmptySearchMessage}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Panel>
+
+                <!--  Account page  -->
+                <Panel Grid.Row="1" IsVisible="{Binding IsAccountPage}">
+                    <ContentControl Content="{Binding Account}" />
+                </Panel>
+
+                <!--  Browser page (kept alive while hidden so the session survives)  -->
+                <Panel
+                    Grid.Row="0"
+                    Grid.RowSpan="2"
+                    IsVisible="{Binding IsBrowserPage}">
+                    <ContentControl Content="{Binding Browser}" />
+                </Panel>
+            </Grid>
+        </Border>
+
+        <!--  ============ Status bar ============  -->
+        <Border
+            Grid.Row="2"
+            Grid.Column="0"
+            Grid.ColumnSpan="2"
+            Height="32"
+            Background="{StaticResource ToolbarBrush}"
+            BorderBrush="{StaticResource HairlineBrush}"
+            BorderThickness="0,1,0,0">
+            <Grid Margin="16,0" ColumnDefinitions="Auto,*,Auto">
+                <TextBlock
+                    Grid.Column="0"
+                    VerticalAlignment="Center"
+                    Classes="tertiary"
+                    Text="{Binding StatusSummary}" />
+
+                <ProgressBar
+                    Grid.Column="1"
+                    MaxWidth="240"
+                    Margin="20,0"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Center"
+                    IsIndeterminate="{Binding IsProgressIndeterminate}"
+                    IsVisible="{Binding IsBusy}"
+                    Maximum="1"
+                    Minimum="0"
+                    Value="{Binding Progress.Current.Fraction, Mode=OneWay}" />
+
+                <StackPanel
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    ToolTip.Tip="{Binding LocalizationManager.NotifyOnCompleteTooltip}" AutomationProperties.Name="{Binding LocalizationManager.NotifyOnCompleteTooltip}">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Classes="tertiary"
+                        Text="{Binding LocalizationManager.NotifyOnCompleteLabel}" />
+                    <ToggleSwitch
+                        Margin="0,-6"
+                        VerticalAlignment="Center"
+                        IsChecked="{Binding Settings.IsCompletionNotificationEnabled}"
+                        RenderTransform="scale(0.8)" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

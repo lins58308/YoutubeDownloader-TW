@@ -1,0 +1,334 @@
+<UserControl
+    x:Class="YoutubeDownloader.Views.Dialogs.SettingsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="clr-namespace:YoutubeDownloader.Converters"
+    xmlns:dialogs="clr-namespace:YoutubeDownloader.ViewModels.Dialogs"
+    xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    Width="560"
+    x:DataType="dialogs:SettingsViewModel">
+    <UserControl.Styles>
+        <Style Selector="ToggleSwitch">
+            <Setter Property="Margin" Value="0,-6,-10,-6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.groupRow TextBlock.label">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <TextBlock
+            Grid.Row="0"
+            Margin="24,22,24,10"
+            Classes="dialogTitle"
+            Text="{Binding LocalizationManager.SettingsTitle}" />
+
+        <ScrollViewer
+            Grid.Row="1"
+            MaxHeight="520"
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24,0,24,4" Spacing="6">
+                <!--  General  -->
+                <TextBlock
+                    Margin="4,6,0,2"
+                    Classes="sectionHeader"
+                    Text="{Binding LocalizationManager.SettingsGeneralHeader}" />
+                <Border Classes="group">
+                    <StackPanel>
+                        <Border Classes="groupRow" ToolTip.Tip="{Binding LocalizationManager.LanguageTooltip}">
+                            <Grid ColumnDefinitions="*,190">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.LanguageLabel}" />
+                                <ComboBox
+                                    Grid.Column="1"
+                                    ItemsSource="{Binding AvailableLanguages}"
+                                    SelectedItem="{Binding Language}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Converter={x:Static converters:LanguageToStringConverter.Instance}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+                        <Border Classes="groupRow" ToolTip.Tip="{Binding LocalizationManager.NotifyOnCompleteTooltip}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.NotifyOnCompleteLabel}" />
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsCompletionNotificationEnabled}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="groupRow" ToolTip.Tip="{Binding LocalizationManager.PersistAuthTooltip}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.PersistAuthLabel}" />
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsAuthPersisted}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="groupRow last" ToolTip.Tip="{Binding LocalizationManager.AdBlockTooltip}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.AdBlockLabel}" />
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsAdBlockEnabled}" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!--  Download  -->
+                <TextBlock
+                    Margin="4,12,0,2"
+                    Classes="sectionHeader"
+                    Text="{Binding LocalizationManager.SettingsDownloadHeader}" />
+                <Border Classes="group">
+                    <StackPanel>
+                        <Border Classes="groupRow" ToolTip.Tip="{Binding LocalizationManager.InjectAltLanguagesTooltip}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.InjectAltLanguagesLabel}" />
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShouldInjectLanguageSpecificAudioStreams}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="groupRow" ToolTip.Tip="{Binding LocalizationManager.InjectSubtitlesTooltip}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.InjectSubtitlesLabel}" />
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShouldInjectSubtitles}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="groupRow" ToolTip.Tip="{Binding LocalizationManager.InjectTagsTooltip}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.InjectTagsLabel}" />
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShouldInjectTags}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="groupRow" ToolTip.Tip="{Binding LocalizationManager.SkipExistingFilesTooltip}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.SkipExistingFilesLabel}" />
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShouldSkipExistingFiles}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="groupRow" ToolTip.Tip="{Binding LocalizationManager.FileNameTemplateTooltip}">
+                            <Grid ColumnDefinitions="*,190">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.FileNameTemplateLabel}" />
+                                <TextBox Grid.Column="1" Text="{Binding FileNameTemplate}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="groupRow" ToolTip.Tip="{Binding LocalizationManager.SegmentCountTooltip}">
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.SegmentCountLabel}" />
+                                <Slider
+                                    Grid.Column="1"
+                                    Width="150"
+                                    Margin="0,-10"
+                                    VerticalAlignment="Center"
+                                    IsSnapToTickEnabled="True"
+                                    Maximum="16"
+                                    Minimum="1"
+                                    TickFrequency="1"
+                                    Value="{Binding SegmentCount}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Width="22"
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Text="{Binding SegmentCount}"
+                                    TextAlignment="Right" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="groupRow" ToolTip.Tip="{Binding LocalizationManager.ParallelLimitTooltip}">
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.ParallelLimitLabel}" />
+                                <Slider
+                                    Grid.Column="1"
+                                    Width="150"
+                                    Margin="0,-10"
+                                    VerticalAlignment="Center"
+                                    IsSnapToTickEnabled="True"
+                                    Maximum="10"
+                                    Minimum="1"
+                                    TickFrequency="1"
+                                    Value="{Binding ParallelLimit}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Width="22"
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Text="{Binding ParallelLimit}"
+                                    TextAlignment="Right" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="groupRow last" ToolTip.Tip="{Binding LocalizationManager.WholePlaylistTooltip}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.WholePlaylistLabel}" />
+                                <ToggleSwitch
+                                    x:Name="WholePlaylistToggle"
+                                    Grid.Column="1"
+                                    AutomationProperties.Name="{Binding LocalizationManager.WholePlaylistLabel}"
+                                    IsChecked="{Binding ShouldDownloadWholePlaylist}" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!--  Download engines (other sites)  -->
+                <TextBlock
+                    Margin="4,12,0,2"
+                    Classes="sectionHeader"
+                    Text="{Binding LocalizationManager.SettingsEnginesHeader}" />
+                <Border Classes="group">
+                    <StackPanel>
+                        <Border Classes="groupRow" ToolTip.Tip="{Binding LocalizationManager.PreferredEngineTooltip}">
+                            <Grid ColumnDefinitions="*,190">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.PreferredEngineLabel}" />
+                                <ComboBox
+                                    x:Name="PreferredEngineComboBox"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Stretch"
+                                    AutomationProperties.Name="{Binding LocalizationManager.PreferredEngineLabel}"
+                                    DisplayMemberBinding="{Binding Label, x:DataType=dialogs:EngineChoice}"
+                                    ItemsSource="{Binding EngineChoices}"
+                                    SelectedItem="{Binding PreferredEngine}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="groupRow" ToolTip.Tip="{Binding LocalizationManager.EngineFallbackTooltip}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="label" Text="{Binding LocalizationManager.EngineFallbackLabel}" />
+                                <ToggleSwitch
+                                    x:Name="EngineFallbackToggle"
+                                    Grid.Column="1"
+                                    AutomationProperties.Name="{Binding LocalizationManager.EngineFallbackLabel}"
+                                    IsChecked="{Binding IsEngineFallbackEnabled}" />
+                            </Grid>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding EngineRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="dialogs:EngineRowViewModel">
+                                    <Border Classes="groupRow">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        Classes="tertiary"
+                                                        FontSize="11.5"
+                                                        Text="{Binding StatusText}" />
+                                                </StackPanel>
+                                                <TextBlock
+                                                    Classes="tertiary"
+                                                    FontSize="11.5"
+                                                    Text="{Binding Description}"
+                                                    TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <Button
+                                                Grid.Column="1"
+                                                MinWidth="64"
+                                                Margin="12,0,0,0"
+                                                VerticalAlignment="Center"
+                                                HorizontalContentAlignment="Center"
+                                                AutomationProperties.Name="{Binding ActionText}"
+                                                Command="{Binding InstallCommand}"
+                                                Content="{Binding ActionText}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!--  Browser extension  -->
+                <TextBlock
+                    Margin="4,12,0,2"
+                    Classes="sectionHeader"
+                    Text="{Binding LocalizationManager.SettingsExtensionHeader}" />
+                <Border Classes="group">
+                    <Border Classes="groupRow last">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2">
+                                <TextBlock FontWeight="SemiBold" Text="{Binding LocalizationManager.ExtensionLabel}" />
+                                <TextBlock
+                                    Classes="tertiary"
+                                    FontSize="11.5"
+                                    Text="{Binding LocalizationManager.ExtensionDescription}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button
+                                x:Name="ExtensionButton"
+                                Grid.Column="1"
+                                MinWidth="64"
+                                Margin="12,0,0,0"
+                                VerticalAlignment="Center"
+                                HorizontalContentAlignment="Center"
+                                AutomationProperties.Name="{Binding LocalizationManager.ExtensionButton}"
+                                Command="{Binding OpenExtensionFolderCommand}"
+                                Content="{Binding LocalizationManager.ExtensionButton}" />
+                        </Grid>
+                    </Border>
+                </Border>
+
+                <!--  Advanced  -->
+                <TextBlock
+                    Margin="4,12,0,2"
+                    Classes="sectionHeader"
+                    Text="{Binding LocalizationManager.SettingsAdvancedHeader}" />
+                <Border Classes="group">
+                    <Border Classes="groupRow last" ToolTip.Tip="{Binding LocalizationManager.FFmpegPathTooltip}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{Binding LocalizationManager.FFmpegPathLabel}" />
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                <TextBox PlaceholderText="{Binding LocalizationManager.FFmpegPathPlaceholderText}" Text="{Binding FFmpegFilePath}" />
+                                <Button
+                                    Grid.Column="1"
+                                    Margin="6,0,0,0"
+                                    Classes="ghost"
+                                    Command="{Binding BrowseFFmpegFilePathCommand}"
+                                    AutomationProperties.Name="{Binding LocalizationManager.FFmpegPathBrowseTooltip}"
+                                    ToolTip.Tip="{Binding LocalizationManager.FFmpegPathBrowseTooltip}">
+                                    <materialIcons:MaterialIcon Kind="FolderOpenOutline" />
+                                </Button>
+                                <Button
+                                    Grid.Column="2"
+                                    Classes="ghost"
+                                    Command="{Binding ResetFFmpegFilePathCommand}"
+                                    AutomationProperties.Name="{Binding LocalizationManager.FFmpegPathResetTooltip}"
+                                    ToolTip.Tip="{Binding LocalizationManager.FFmpegPathResetTooltip}">
+                                    <materialIcons:MaterialIcon Kind="Refresh" />
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Border>
+
+                <!--  About  -->
+                <TextBlock
+                    Margin="4,12,0,2"
+                    Classes="sectionHeader"
+                    Text="{Binding LocalizationManager.SettingsAboutHeader}" />
+                <Border Classes="group">
+                    <Border Classes="groupRow last">
+                        <StackPanel Spacing="3">
+                            <TextBlock FontWeight="SemiBold" Text="{Binding AboutTitle}" />
+                            <TextBlock x:Name="AboutCopyrightText" Text="{Binding AboutCopyright}" />
+                            <TextBlock
+                                Classes="tertiary"
+                                FontSize="11.5"
+                                Text="{Binding LocalizationManager.AboutOriginalNotice}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel
+            Grid.Row="2"
+            Margin="24,14,24,20"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal">
+            <Button
+                Classes="accent"
+                Command="{Binding CloseCommand}"
+                Content="{Binding LocalizationManager.DoneButton}"
+                IsCancel="True"
+                IsDefault="True" />
+        </StackPanel>
+    </Grid>
+</UserControl>

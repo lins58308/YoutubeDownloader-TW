@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "YoutubeDownloader 繁體中文版",
+  "short_name": "YTD 下載",
+  "version": "1.0.0",
+  "description": "一鍵把目前的影片、頁面或連結送到 YoutubeDownloader 下載。© 2026 林上恩",
+  "author": "林上恩",
+  "homepage_url": "https://github.com/Tyrrrz/YoutubeDownloader",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "用 YoutubeDownloader 下載",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["contextMenus", "activeTab"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["youtube.js"],
+      "css": ["youtube.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

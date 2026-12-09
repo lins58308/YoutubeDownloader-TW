@@ -1,0 +1,277 @@
+<UserControl
+    x:Class="YoutubeDownloader.Views.Components.BrowserView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:components="clr-namespace:YoutubeDownloader.ViewModels.Components"
+    xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    x:Name="Root"
+    x:DataType="components:BrowserViewModel">
+    <Grid RowDefinitions="Auto,*">
+        <!--  Navigation bar  -->
+        <Grid
+            Grid.Row="0"
+            Margin="14,12,14,10"
+            ColumnDefinitions="Auto,*,Auto">
+            <StackPanel
+                Grid.Column="0"
+                Orientation="Horizontal"
+                Spacing="2">
+                <Button
+                    Classes="ghost"
+                    Command="{Binding GoBackCommand}"
+                    ToolTip.Tip="{Binding LocalizationManager.BrowserBackTooltip}" AutomationProperties.Name="{Binding LocalizationManager.BrowserBackTooltip}">
+                    <materialIcons:MaterialIcon
+                        Width="18"
+                        Height="18"
+                        Kind="ArrowLeft" />
+                </Button>
+                <Button
+                    Classes="ghost"
+                    Command="{Binding GoForwardCommand}"
+                    ToolTip.Tip="{Binding LocalizationManager.BrowserForwardTooltip}" AutomationProperties.Name="{Binding LocalizationManager.BrowserForwardTooltip}">
+                    <materialIcons:MaterialIcon
+                        Width="18"
+                        Height="18"
+                        Kind="ArrowRight" />
+                </Button>
+                <Button
+                    Classes="ghost"
+                    Command="{Binding ReloadCommand}"
+                    ToolTip.Tip="{Binding LocalizationManager.BrowserReloadTooltip}" AutomationProperties.Name="{Binding LocalizationManager.BrowserReloadTooltip}">
+                    <materialIcons:MaterialIcon
+                        Width="17"
+                        Height="17"
+                        Kind="Refresh" />
+                </Button>
+                <Button
+                    Margin="0,0,8,0"
+                    Classes="ghost"
+                    Command="{Binding GoHomeCommand}"
+                    ToolTip.Tip="{Binding LocalizationManager.BrowserHomeTooltip}" AutomationProperties.Name="{Binding LocalizationManager.BrowserHomeTooltip}">
+                    <materialIcons:MaterialIcon
+                        Width="17"
+                        Height="17"
+                        Kind="HomeOutline" />
+                </Button>
+            </StackPanel>
+
+            <TextBox
+                x:Name="AddressTextBox"
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Classes="search"
+                PlaceholderText="{Binding LocalizationManager.BrowserAddressPlaceholder}"
+                Text="{Binding Address}">
+                <TextBox.InnerLeftContent>
+                    <Panel Margin="10,0,6,0">
+                        <materialIcons:MaterialIcon
+                            Width="14"
+                            Height="14"
+                            Foreground="{StaticResource TextTertiaryBrush}"
+                            IsVisible="{Binding !IsLoading}"
+                            Kind="LockOutline" />
+                        <materialIcons:MaterialIcon
+                            Width="14"
+                            Height="14"
+                            Foreground="{StaticResource AccentBrush}"
+                            IsVisible="{Binding IsLoading}"
+                            Kind="Loading" />
+                    </Panel>
+                </TextBox.InnerLeftContent>
+            </TextBox>
+
+            <StackPanel
+                Grid.Column="2"
+                Margin="10,0,0,0"
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="6">
+                <!--  Ad blocker status / toggle  -->
+                <Border
+                    Padding="10,0,4,0"
+                    Background="#14FFFFFF"
+                    CornerRadius="8"
+                    ToolTip.Tip="{Binding LocalizationManager.BrowserAdBlockTooltip}" AutomationProperties.Name="{Binding LocalizationManager.BrowserAdBlockTooltip}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <materialIcons:MaterialIcon
+                            Width="15"
+                            Height="15"
+                            Foreground="{StaticResource AccentBrush}"
+                            Kind="ShieldCheckOutline" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Classes="secondary"
+                            FontSize="12"
+                            Text="{Binding BlockedText}" />
+                        <ToggleSwitch
+                            x:Name="AdBlockToggle"
+                            Margin="0,-6,-14,-6"
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding IsAdBlockEnabled}"
+                            RenderTransform="scale(0.75)" />
+                    </StackPanel>
+                </Border>
+
+                <Button
+                    Classes="accent"
+                    Command="{Binding DownloadPageCommand}"
+                    ToolTip.Tip="{Binding LocalizationManager.BrowserDownloadPageTooltip}" AutomationProperties.Name="{Binding LocalizationManager.BrowserDownloadPageTooltip}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <materialIcons:MaterialIcon
+                            Width="15"
+                            Height="15"
+                            Kind="Download" />
+                        <TextBlock VerticalAlignment="Center" Text="{Binding LocalizationManager.BrowserDownloadPageButton}" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    Classes="ghost"
+                    Classes.selected="{Binding IsMediaPanelOpen}"
+                    Command="{Binding ToggleMediaPanelCommand}"
+                    ToolTip.Tip="{Binding LocalizationManager.BrowserMediaPanelTooltip}" AutomationProperties.Name="{Binding LocalizationManager.BrowserMediaPanelTooltip}">
+                    <Panel>
+                        <materialIcons:MaterialIcon
+                            Width="18"
+                            Height="18"
+                            Kind="MovieSearchOutline" />
+                        <Border
+                            Width="7"
+                            Height="7"
+                            Margin="0,-2,-3,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Background="{StaticResource AccentBrush}"
+                            CornerRadius="4"
+                            IsVisible="{Binding HasDetectedMedia}" />
+                    </Panel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+            <!--  Web page (hosted in code-behind)  -->
+            <Border
+                x:Name="WebViewHost"
+                Grid.Column="0"
+                Margin="14,0,14,14"
+                Background="#0DFFFFFF"
+                BorderBrush="{StaticResource HairlineBrush}"
+                BorderThickness="1"
+                ClipToBounds="True"
+                CornerRadius="10">
+                <Panel x:Name="WebViewPanel" IsVisible="{Binding !Dialogs.IsDialogOpen}">
+                <TextBlock
+                    x:Name="UnavailableText"
+                    Margin="30"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Classes="secondary"
+                    IsVisible="False"
+                    Text="{Binding LocalizationManager.BrowserUnavailableMessage}"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+                </Panel>
+            </Border>
+
+            <!--  Detected media  -->
+            <Border
+                Grid.Column="1"
+                Width="260"
+                Margin="0,0,14,14"
+                Padding="12"
+                Background="{StaticResource GroupBrush}"
+                BorderBrush="{StaticResource HairlineBrush}"
+                BorderThickness="1"
+                CornerRadius="10"
+                IsVisible="{Binding IsMediaPanelOpen}">
+                <DockPanel>
+                    <StackPanel
+                        Margin="2,0,0,10"
+                        DockPanel.Dock="Top"
+                        Spacing="2">
+                        <TextBlock FontWeight="SemiBold" Text="{Binding LocalizationManager.BrowserMediaTitle}" />
+                        <TextBlock
+                            Classes="tertiary"
+                            FontSize="11.5"
+                            Text="{Binding LocalizationManager.BrowserMediaHint}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Button
+                        x:Name="DownloadAllVideosButton"
+                        Margin="0,10,0,0"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        AutomationProperties.Name="{Binding DownloadAllText}"
+                        Classes="accent"
+                        Command="{Binding DownloadAllVideosCommand}"
+                        DockPanel.Dock="Bottom"
+                        IsVisible="{Binding HasPageVideos}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <materialIcons:MaterialIcon
+                                Width="16"
+                                Height="16"
+                                Kind="DownloadMultiple" />
+                            <TextBlock VerticalAlignment="Center" Text="{Binding DownloadAllText}" />
+                        </StackPanel>
+                    </Button>
+
+                    <Panel>
+                        <TextBlock
+                            Margin="4,20"
+                            HorizontalAlignment="Center"
+                            Classes="tertiary"
+                            IsVisible="{Binding !HasDetectedMedia}"
+                            Text="{Binding LocalizationManager.BrowserMediaEmpty}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding DetectedMedia}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="components:DetectedMedia">
+                                        <Border
+                                            Padding="10,8"
+                                            Background="#0FFFFFFF"
+                                            CornerRadius="8">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="2">
+                                                    <Border HorizontalAlignment="Left" Classes="badge">
+                                                        <TextBlock Text="{Binding Label}" />
+                                                    </Border>
+                                                    <TextBlock
+                                                        Classes="tertiary"
+                                                        FontSize="11.5"
+                                                        Text="{Binding Detail}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        ToolTip.Tip="{Binding Url}" />
+                                                </StackPanel>
+                                                <Button
+                                                    Grid.Column="1"
+                                                    Margin="6,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    Classes="ghost accentHover"
+                                                    Command="{Binding #Root.DataContext.DownloadMediaCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    ToolTip.Tip="{Binding #Root.DataContext.LocalizationManager.DownloadButton}" AutomationProperties.Name="{Binding #Root.DataContext.LocalizationManager.DownloadButton}">
+                                                    <materialIcons:MaterialIcon
+                                                        Width="17"
+                                                        Height="17"
+                                                        Kind="DownloadCircleOutline" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Panel>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

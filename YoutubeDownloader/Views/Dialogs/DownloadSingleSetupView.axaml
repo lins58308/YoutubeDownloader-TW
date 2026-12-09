@@ -1,0 +1,356 @@
+<UserControl
+    x:Class="YoutubeDownloader.Views.Dialogs.DownloadSingleSetupView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:asyncImageLoader="clr-namespace:AsyncImageLoader;assembly=AsyncImageLoader.Avalonia"
+    xmlns:controls="clr-namespace:YoutubeDownloader.Views.Controls"
+    xmlns:converters="clr-namespace:YoutubeDownloader.Converters"
+    xmlns:dialogs="clr-namespace:YoutubeDownloader.ViewModels.Dialogs"
+    xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    x:Name="UserControl"
+    Width="600"
+    x:DataType="dialogs:DownloadSingleSetupViewModel">
+    <DockPanel>
+        <!--  Header: thumbnail + title  -->
+        <Grid
+            Margin="22,22,22,14"
+            ColumnDefinitions="Auto,*"
+            DockPanel.Dock="Top">
+            <Border
+                Width="176"
+                Height="99"
+                Background="#0DFFFFFF"
+                ClipToBounds="True"
+                CornerRadius="9">
+                <Panel>
+                    <Image asyncImageLoader:ImageLoader.Source="{Binding Video, Converter={x:Static converters:VideoToThumbnailUrlConverter.Large}}" Stretch="UniformToFill" />
+                    <Border
+                        Margin="0,0,6,6"
+                        Padding="5,1"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        Background="{StaticResource ThumbOverlayBrush}"
+                        CornerRadius="4">
+                        <TextBlock
+                            FontSize="11"
+                            FontWeight="SemiBold"
+                            Foreground="White"
+                            Text="{Binding Video.Duration, Converter={x:Static converters:DurationToStringConverter.Instance}}" />
+                    </Border>
+                    <!--  Play: opens the inline preview  -->
+                    <Button
+                        x:Name="ThumbnailPreviewButton"
+                        Width="40"
+                        Height="40"
+                        Padding="0"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{Binding LocalizationManager.PreviewButton}"
+                        Background="#B3000000"
+                        Command="{Binding TogglePreviewCommand}"
+                        CornerRadius="20"
+                        IsVisible="{Binding !IsPreviewOpen}"
+                        ToolTip.Tip="{Binding LocalizationManager.PreviewTooltip}">
+                        <materialIcons:MaterialIcon
+                            Width="22"
+                            Height="22"
+                            Margin="2,0,0,0"
+                            Foreground="White"
+                            Kind="Play" />
+                    </Button>
+                </Panel>
+            </Border>
+            <StackPanel
+                Grid.Column="1"
+                Margin="16,2,0,0"
+                Spacing="6">
+                <TextBlock
+                    Classes="dialogTitle"
+                    MaxLines="2"
+                    Text="{Binding Video.Title}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="Wrap"
+                    ToolTip.Tip="{Binding Video.Title}">
+                    <TextBlock.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Command="{Binding CopyTitleCommand}" Header="{Binding LocalizationManager.CopyMenuItem}" />
+                        </ContextMenu>
+                    </TextBlock.ContextMenu>
+                </TextBlock>
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <materialIcons:MaterialIcon
+                        Width="14"
+                        Height="14"
+                        Foreground="{StaticResource TextTertiaryBrush}"
+                        Kind="AccountCircleOutline" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Classes="secondary"
+                        Text="{Binding Video.Author.ChannelTitle}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button
+                    x:Name="PreviewButton"
+                    Margin="0,4,0,0"
+                    Padding="10,4"
+                    AutomationProperties.Name="{Binding PreviewButtonText}"
+                    Command="{Binding TogglePreviewCommand}"
+                    ToolTip.Tip="{Binding LocalizationManager.PreviewTooltip}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <materialIcons:MaterialIcon
+                            Width="15"
+                            Height="15"
+                            Kind="{Binding IsPreviewOpen, Converter={x:Static converters:BoolToPreviewIconConverter.Instance}}" />
+                        <TextBlock VerticalAlignment="Center" Text="{Binding PreviewButtonText}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!--  Inline preview player  -->
+        <Border
+            Height="313"
+            Margin="22,0,22,14"
+            Background="Black"
+            ClipToBounds="True"
+            CornerRadius="9"
+            DockPanel.Dock="Top"
+            IsVisible="{Binding IsPreviewOpen}">
+            <Panel>
+                <TextBlock
+                    x:Name="PreviewStatusText"
+                    Margin="24"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Foreground="#AAFFFFFF"
+                    Text="{Binding PreviewStatus}"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+                <controls:PreviewPlayer
+                    x:Name="PreviewPlayer"
+                    AudioStreamUrl="{Binding PreviewAudioUrl}"
+                    IsActive="{Binding IsPreviewOpen}"
+                    StreamUrl="{Binding PreviewStreamUrl}" />
+            </Panel>
+        </Border>
+
+        <!--  Footer  -->
+        <Border
+            Padding="22,12,22,18"
+            BorderBrush="{StaticResource HairlineBrush}"
+            BorderThickness="0,1,0,0"
+            DockPanel.Dock="Bottom">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Classes="tertiary"
+                    Text="{Binding SelectionSummary}"
+                    TextTrimming="CharacterEllipsis" />
+                <StackPanel
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Button
+                        Command="{Binding CloseCommand}"
+                        Content="{Binding LocalizationManager.CancelButton}"
+                        IsCancel="True" />
+                    <Button
+                        x:Name="ConfirmButton"
+                        AutomationProperties.Name="{Binding LocalizationManager.DownloadButton}"
+                        Classes="accent"
+                        Command="{Binding ConfirmCommand}"
+                        IsDefault="True">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <materialIcons:MaterialIcon
+                                Width="15"
+                                Height="15"
+                                Kind="Download" />
+                            <TextBlock VerticalAlignment="Center" Text="{Binding LocalizationManager.DownloadButton}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer
+            MaxHeight="430"
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="22,0,22,16" Spacing="16">
+
+                <!--  Formats (multi-select)  -->
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="tertiary" Text="{Binding LocalizationManager.FormatsLabel}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Classes="tertiary"
+                            FontSize="11.5"
+                            Text="{Binding LocalizationManager.FormatsHint}" />
+                    </Grid>
+                    <ItemsControl x:Name="FormatsList" ItemsSource="{Binding Formats}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="dialogs:FormatChoice">
+                                <ToggleButton
+                                    Width="176"
+                                    Padding="10,7"
+                                    HorizontalContentAlignment="Left"
+                                    Classes="choice"
+                                    IsChecked="{Binding IsChecked}">
+                                    <StackPanel Orientation="Horizontal" Spacing="7">
+                                        <materialIcons:MaterialIcon
+                                            Width="14"
+                                            Height="14"
+                                            Classes="choiceCheck"
+                                            Kind="CheckCircle" />
+                                        <TextBlock
+                                            MinWidth="50"
+                                            VerticalAlignment="Center"
+                                            FontWeight="SemiBold"
+                                            IsVisible="{Binding !Option.IsAudioOnly}"
+                                            Text="{Binding Option.VideoQuality, Mode=OneWay}" />
+                                        <TextBlock
+                                            MinWidth="50"
+                                            VerticalAlignment="Center"
+                                            FontWeight="SemiBold"
+                                            IsVisible="{Binding Option.IsAudioOnly}"
+                                            Text="{Binding #UserControl.DataContext.LocalizationManager.AudioLabel}" />
+                                        <Border VerticalAlignment="Center" Classes="badge">
+                                            <TextBlock Text="{Binding Option.Container, Mode=OneWay}" />
+                                        </Border>
+                                    </StackPanel>
+                                </ToggleButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!--  Audio tracks  -->
+                <StackPanel IsVisible="{Binding HasAudioTracks}" Spacing="8">
+                    <TextBlock Classes="tertiary" Text="{Binding LocalizationManager.AudioTracksLabel}" />
+                    <ItemsControl ItemsSource="{Binding AudioTracks}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="dialogs:AudioTrackChoice">
+                                <ToggleButton
+                                    Padding="10,6"
+                                    Classes="choice"
+                                    IsChecked="{Binding IsChecked}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <materialIcons:MaterialIcon
+                                            Width="13"
+                                            Height="13"
+                                            Classes="choiceCheck"
+                                            Kind="CheckCircle" />
+                                        <TextBlock VerticalAlignment="Center" Text="{Binding Track.Name}" />
+                                        <materialIcons:MaterialIcon
+                                            Width="12"
+                                            Height="12"
+                                            Foreground="{StaticResource TextTertiaryBrush}"
+                                            IsVisible="{Binding Track.IsDefault}"
+                                            Kind="Star" />
+                                    </StackPanel>
+                                </ToggleButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!--  Subtitles  -->
+                <StackPanel IsVisible="{Binding HasSubtitles}" Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Classes="tertiary"
+                            Text="{Binding LocalizationManager.SubtitlesLabel}" />
+                        <Button
+                            Grid.Column="1"
+                            Classes="chip"
+                            Command="{Binding SelectAllSubtitlesCommand}"
+                            Content="{Binding LocalizationManager.SelectAllButton}" />
+                        <Button
+                            Grid.Column="2"
+                            Margin="6,0,0,0"
+                            Classes="chip"
+                            Command="{Binding SelectNoSubtitlesCommand}"
+                            Content="{Binding LocalizationManager.SelectNoneButton}" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Subtitles}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="dialogs:SubtitleChoice">
+                                <ToggleButton
+                                    Padding="10,6"
+                                    Classes="choice"
+                                    IsChecked="{Binding IsChecked}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <materialIcons:MaterialIcon
+                                            Width="13"
+                                            Height="13"
+                                            Classes="choiceCheck"
+                                            Kind="CheckCircle" />
+                                        <TextBlock VerticalAlignment="Center" Text="{Binding Label}" />
+                                    </StackPanel>
+                                </ToggleButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!--  Segmented download  -->
+                <Border Padding="14,10" Classes="group">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <materialIcons:MaterialIcon
+                            Width="18"
+                            Height="18"
+                            Foreground="{StaticResource AccentBrush}"
+                            Kind="LightningBoltOutline" />
+                        <StackPanel
+                            Grid.Column="1"
+                            Margin="10,0"
+                            VerticalAlignment="Center"
+                            Spacing="1">
+                            <TextBlock FontWeight="SemiBold" Text="{Binding LocalizationManager.SegmentCountLabel}" />
+                            <TextBlock
+                                Classes="tertiary"
+                                FontSize="11.5"
+                                Text="{Binding LocalizationManager.SegmentCountHint}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="10">
+                            <Slider
+                                Width="130"
+                                IsSnapToTickEnabled="True"
+                                Maximum="16"
+                                Minimum="1"
+                                TickFrequency="1"
+                                Value="{Binding SegmentCount}" />
+                            <TextBlock
+                                MinWidth="22"
+                                VerticalAlignment="Center"
+                                FontWeight="SemiBold"
+                                Text="{Binding SegmentCount}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

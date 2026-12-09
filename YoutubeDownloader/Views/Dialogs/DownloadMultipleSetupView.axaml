@@ -1,0 +1,151 @@
+﻿<UserControl
+    x:Class="YoutubeDownloader.Views.Dialogs.DownloadMultipleSetupView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:asyncImageLoader="clr-namespace:AsyncImageLoader;assembly=AsyncImageLoader.Avalonia"
+    xmlns:converters="clr-namespace:YoutubeDownloader.Converters"
+    xmlns:dialogs="clr-namespace:YoutubeDownloader.ViewModels.Dialogs"
+    xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:videos="clr-namespace:YoutubeExplode.Videos;assembly=YoutubeExplode"
+    Width="600"
+    Height="580"
+    x:DataType="dialogs:DownloadMultipleSetupViewModel">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <!--  Title  -->
+        <StackPanel
+            Grid.Row="0"
+            Margin="24,22,24,10"
+            Spacing="4">
+            <TextBlock
+                Classes="dialogTitle"
+                Text="{Binding Title}"
+                TextTrimming="CharacterEllipsis"
+                ToolTip.Tip="{Binding Title}">
+                <TextBlock.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Command="{Binding CopyTitleCommand}" Header="{Binding LocalizationManager.CopyMenuItem}" />
+                    </ContextMenu>
+                </TextBlock.ContextMenu>
+            </TextBlock>
+            <TextBlock Classes="tertiary" Text="{Binding SelectedCountText}" />
+        </StackPanel>
+
+        <!--  Selection tools  -->
+        <StackPanel
+            Grid.Row="1"
+            Margin="24,0,24,8"
+            Orientation="Horizontal"
+            Spacing="4">
+            <Button
+                Classes="chip"
+                Command="{Binding SelectAllCommand}"
+                Content="{Binding LocalizationManager.SelectAllButton}" />
+            <Button
+                Classes="chip"
+                Command="{Binding SelectNoneCommand}"
+                Content="{Binding LocalizationManager.SelectNoneButton}" />
+        </StackPanel>
+
+        <!--  Videos  -->
+        <Border
+            Grid.Row="2"
+            BorderBrush="{StaticResource HairlineBrush}"
+            BorderThickness="0,1">
+            <ListBox
+                Padding="12,6"
+                AutoScrollToSelectedItem="False"
+                ItemsSource="{Binding AvailableVideos}"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                SelectedItems="{Binding SelectedVideos}"
+                SelectionMode="Multiple,Toggle">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="videos:IVideo">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                            <CheckBox
+                                Grid.Column="0"
+                                Margin="0,0,10,0"
+                                VerticalAlignment="Center"
+                                IsChecked="{Binding $parent[ListBoxItem].IsSelected}"
+                                IsHitTestVisible="False" />
+                            <Border
+                                Grid.Column="1"
+                                Width="64"
+                                Height="36"
+                                Background="#14FFFFFF"
+                                ClipToBounds="True"
+                                CornerRadius="5">
+                                <Image asyncImageLoader:ImageLoader.Source="{Binding Converter={x:Static converters:VideoToThumbnailUrlConverter.Small}}" Stretch="UniformToFill" />
+                            </Border>
+                            <StackPanel
+                                Grid.Column="2"
+                                Margin="12,0"
+                                VerticalAlignment="Center"
+                                Spacing="2">
+                                <TextBlock
+                                    FontWeight="Medium"
+                                    Text="{Binding Title}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTip.Tip="{Binding Title}" />
+                                <TextBlock
+                                    Classes="tertiary"
+                                    Text="{Binding Author.ChannelTitle}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <TextBlock
+                                Grid.Column="3"
+                                VerticalAlignment="Center"
+                                Classes="tertiary"
+                                Text="{Binding Converter={x:Static converters:DurationToStringConverter.Instance}}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <!--  Options + buttons  -->
+        <Grid
+            Grid.Row="3"
+            Margin="24,14,24,20"
+            ColumnDefinitions="130,12,150,*,Auto">
+            <StackPanel Grid.Column="0" Spacing="5">
+                <TextBlock Classes="tertiary" Text="{Binding LocalizationManager.ContainerLabel}" />
+                <ComboBox ItemsSource="{Binding AvailableContainers}" SelectedItem="{Binding SelectedContainer}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="5">
+                <TextBlock Classes="tertiary" Text="{Binding LocalizationManager.VideoQualityLabel}" />
+                <ComboBox
+                    IsEnabled="{Binding IsVideoQualityAvailable}"
+                    ItemsSource="{Binding AvailableVideoQualityPreferences}"
+                    SelectedItem="{Binding SelectedVideoQualityPreference}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={x:Static converters:VideoQualityPreferenceToStringConverter.Instance}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel
+                Grid.Column="4"
+                VerticalAlignment="Bottom"
+                Orientation="Horizontal"
+                Spacing="8">
+                <Button
+                    Command="{Binding CloseCommand}"
+                    Content="{Binding LocalizationManager.CancelButton}"
+                    IsCancel="True" />
+                <Button
+                    Classes="accent"
+                    Command="{Binding ConfirmCommand}"
+                    IsDefault="True">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <materialIcons:MaterialIcon
+                            Width="15"
+                            Height="15"
+                            Kind="Download" />
+                        <TextBlock VerticalAlignment="Center" Text="{Binding LocalizationManager.DownloadButton}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

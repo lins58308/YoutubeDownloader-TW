@@ -1,0 +1,156 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>../favicon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Trimmed builds break support for Windows 10 for some reason -->
+    <!-- https://github.com/Tyrrrz/YoutubeDownloader/issues/496 -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <!-- Compiled bindings: faster at runtime and validated at build time -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Size: ReadyToRun saved only ~0.1 s of startup for +18 MB, so the build stays IL-only (tiered JIT + PGO) -->
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <TieredCompilation>true</TieredCompilation>
+    <TieredPGO>true</TieredPGO>
+    <SatelliteResourceLanguages>en;zh-Hant</SatelliteResourceLanguages>
+    <AssemblyTitle>YoutubeDownloader</AssemblyTitle>
+    <Product>YoutubeDownloader 繁體中文版</Product>
+  </PropertyGroup>
+
+  <!-- Authorship of this edition; the original MIT notice stays in License.txt -->
+  <ItemGroup>
+    <AssemblyMetadata Include="Author" Value="林上恩" />
+    <AssemblyMetadata Include="OriginalWork" Value="YoutubeDownloader by Oleksii Holub (MIT License)" />
+    <None Include="../License.txt" Link="License.txt" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- The Chrome extension ships unpacked next to the exe (load via chrome://extensions) -->
+    <None Include="../ChromeExtension/**/*" Link="ChromeExtension/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
+  <!-- Ship as one self-contained, compressed .exe (helpers live in %LOCALAPPDATA%) -->
+  <PropertyGroup>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <EncryptionSalt>HimalayanPinkSalt</EncryptionSalt>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Expose this property in code -->
+    <ProjectProperty Include="EncryptionSalt" />
+  </ItemGroup>
+
+  <!-- Developer's Google OAuth client, built in so users only have to press "sign in".
+       GoogleOAuth.props is never committed; the values are stored AES-encrypted in the exe
+       (not as plain text), decrypted by Utils/BuiltInOAuth.cs. -->
+  <Import Project="../GoogleOAuth.props" Condition="Exists('../GoogleOAuth.props')" />
+
+  <UsingTask TaskName="ProtectOAuthClient" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ClientId ParameterType="System.String" Required="true" />
+      <ClientSecret ParameterType="System.String" />
+      <Blob ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Security.Cryptography" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        // Must match BuiltInOAuth.Decrypt: salt(16) + iv(16) + AES-256-CBC("id\nsecret"),
+        // key = SHA-256(salt + pepper). Salt/IV are derived from the values so builds are repeatable.
+        var plain = Encoding.UTF8.GetBytes(ClientId.Trim() + "\n" + (ClientSecret ?? "").Trim());
+        byte[] seed;
+        using (var sha = SHA256.Create()) seed = sha.ComputeHash(plain);
+        var salt = new byte[16]; var iv = new byte[16];
+        Array.Copy(seed, 0, salt, 0, 16); Array.Copy(seed, 16, iv, 0, 16);
+        var pepper = Encoding.UTF8.GetBytes("YoutubeDownloader-TW|OAuth|2026|林上恩");
+        var keyInput = new byte[salt.Length + pepper.Length];
+        Array.Copy(salt, keyInput, salt.Length); Array.Copy(pepper, 0, keyInput, salt.Length, pepper.Length);
+        byte[] key;
+        using (var sha = SHA256.Create()) key = sha.ComputeHash(keyInput);
+        byte[] cipher;
+        using (var aes = Aes.Create()) { aes.Key = key; aes.IV = iv; aes.Mode = CipherMode.CBC; aes.Padding = PaddingMode.PKCS7;
+          using (var enc = aes.CreateEncryptor()) cipher = enc.TransformFinalBlock(plain, 0, plain.Length); }
+        var all = new byte[32 + cipher.Length];
+        Array.Copy(salt, 0, all, 0, 16); Array.Copy(iv, 0, all, 16, 16); Array.Copy(cipher, 0, all, 32, cipher.Length);
+        Blob = Convert.ToBase64String(all);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="AddProtectedOAuthClient" BeforeTargets="GetAssemblyAttributes" Condition="'$(GoogleClientId)' != ''">
+    <ProtectOAuthClient ClientId="$(GoogleClientId)" ClientSecret="$(GoogleClientSecret)">
+      <Output TaskParameter="Blob" PropertyName="_GoogleOAuthBlob" />
+    </ProtectOAuthClient>
+    <ItemGroup>
+      <AssemblyMetadata Include="GoogleOAuth" Value="$(_GoogleOAuthBlob)" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <AvaloniaResource Include="../favicon.ico" Link="favicon.ico" />
+    <AvaloniaResource Include="../favicon.png" Link="favicon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AsyncImageLoader.Avalonia" />
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Controls.WebView" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Cogwheel" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Gress" />
+    <PackageReference Include="Material.Icons.Avalonia" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="PowerKit" />
+    <PackageReference Include="ThisAssembly.Project" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Keep the publish folder to the single .exe (no debug symbols from dependencies) -->
+  <Target Name="RemovePublishedSymbols" AfterTargets="Publish">
+    <ItemGroup>
+      <_PublishedSymbols Include="$(PublishDir)*.pdb" />
+    </ItemGroup>
+    <Delete Files="@(_PublishedSymbols)" />
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="../YoutubeDownloader.Core/YoutubeDownloader.Core.csproj" />
+    <!-- FFmpeg, the download engines and the extension, built into the exe -->
+    <ProjectReference Include="../YoutubeDownloader.Payload/YoutubeDownloader.Payload.csproj" />
+  </ItemGroup>
+
+  <!-- List of the built-in files with their timestamps, compiled into the app so the start-up
+       check can tell what is missing or outdated without loading the payload -->
+  <Import Project="../build/BundledFiles.props" />
+  <Target Name="GenerateBundleManifest" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_BundleManifestPath>$(IntermediateOutputPath)BundleManifest.g.cs</_BundleManifestPath>
+    </PropertyGroup>
+    <ItemGroup>
+      <_BundleManifestEntry Include="@(BundledFile->'        (@&quot;%(BundleName)&quot;, @&quot;%(ModifiedTime)&quot;),')" />
+      <_BundleManifestLine Include="// &lt;auto-generated/&gt;" />
+      <_BundleManifestLine Include="namespace YoutubeDownloader.Utils%3B" />
+      <_BundleManifestLine Include="internal static partial class BundledFiles" />
+      <_BundleManifestLine Include="{" />
+      <_BundleManifestLine Include="    private static (string Name, string Modified)[] Manifest =>" />
+      <_BundleManifestLine Include="    [" />
+      <_BundleManifestLine Include="@(_BundleManifestEntry)" />
+      <_BundleManifestLine Include="    ]%3B" />
+      <_BundleManifestLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_BundleManifestPath)" Lines="@(_BundleManifestLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(_BundleManifestPath)" />
+      <FileWrites Include="$(_BundleManifestPath)" />
+    </ItemGroup>
+  </Target>
+</Project>

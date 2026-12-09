@@ -1,0 +1,141 @@
+<Window
+    x:Class="YoutubeDownloader.Views.MainView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:framework="clr-namespace:YoutubeDownloader.Framework"
+    xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:viewModels="clr-namespace:YoutubeDownloader.ViewModels"
+    Title="{Binding Title}"
+    Width="1080"
+    Height="700"
+    MinWidth="780"
+    MinHeight="480"
+    x:DataType="viewModels:MainViewModel"
+    Background="Transparent"
+    FontFamily="{StaticResource AppFontFamily}"
+    FontSize="13"
+    Foreground="{StaticResource TextPrimaryBrush}"
+    Icon="/favicon.ico"
+    RenderOptions.BitmapInterpolationMode="HighQuality"
+    TransparencyLevelHint="AcrylicBlur, Blur, None"
+    ExtendClientAreaTitleBarHeightHint="0"
+    ExtendClientAreaToDecorationsHint="True"
+    WindowDecorations="BorderOnly"
+    WindowStartupLocation="CenterScreen">
+    <Panel>
+        <!--  Frosted backdrop tint (solid fallback is applied in code when blur is unavailable)  -->
+        <Border
+            x:Name="BackdropBorder"
+            Background="{StaticResource WindowTintBrush}"
+            IsHitTestVisible="False" />
+
+        <!--  App content  -->
+        <ContentControl Content="{Binding Dashboard}" />
+
+        <!--  Toasts  -->
+        <ItemsControl
+            Margin="0,0,0,46"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
+            ItemsSource="{Binding Snackbar.Toasts}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="8" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="framework:Toast">
+                    <Border
+                        MaxWidth="560"
+                        Padding="14,0,6,0"
+                        HorizontalAlignment="Center"
+                        Background="#F2262730"
+                        BorderBrush="#24FFFFFF"
+                        BorderThickness="1"
+                        BoxShadow="0 10 30 0 #66000000"
+                        CornerRadius="10">
+                        <Grid Height="40" ColumnDefinitions="Auto,*,Auto,Auto">
+                            <materialIcons:MaterialIcon
+                                Grid.Column="0"
+                                Margin="0,0,10,0"
+                                Foreground="{StaticResource AccentBrush}"
+                                Kind="CheckCircle" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Text="{Binding Message}"
+                                TextTrimming="CharacterEllipsis" />
+                            <Button
+                                Grid.Column="2"
+                                Margin="12,0,0,0"
+                                Classes="chip"
+                                Command="{Binding ExecuteCommand}"
+                                Content="{Binding ActionText}"
+                                IsVisible="{Binding HasAction}" />
+                            <Button
+                                Grid.Column="3"
+                                Margin="6,0,0,0"
+                                Classes="ghost small"
+                                Command="{Binding DismissCommand}">
+                                <materialIcons:MaterialIcon
+                                    Width="13"
+                                    Height="13"
+                                    Kind="Close" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!--  Dialog overlay  -->
+        <Panel IsVisible="{Binding Dialogs.IsDialogOpen}">
+            <Border Background="{StaticResource ScrimBrush}" />
+            <Border
+                Margin="48,64"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="{StaticResource DialogBrush}"
+                BorderBrush="{StaticResource DialogBorderBrush}"
+                BorderThickness="1"
+                BoxShadow="0 24 70 0 #99000000"
+                ClipToBounds="True"
+                CornerRadius="14">
+                <ContentControl Content="{Binding Dialogs.ActiveDialog}" />
+            </Border>
+        </Panel>
+
+        <!--  Windows caption buttons (minimize / maximize / close)  -->
+        <StackPanel
+            x:Name="CaptionButtons"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            Classes="captionButtons"
+            Orientation="Horizontal">
+            <Button
+                x:Name="MinimizeButton"
+                Classes="caption"
+                Click="MinimizeButton_OnClick"
+                ToolTip.Tip="{Binding LocalizationManager.WindowMinimizeTooltip}">
+                <TextBlock Classes="captionGlyph" Text="&#xE921;" />
+            </Button>
+            <Button
+                x:Name="MaximizeButton"
+                Classes="caption"
+                Click="MaximizeButton_OnClick"
+                ToolTip.Tip="{Binding LocalizationManager.WindowMaximizeTooltip}">
+                <TextBlock
+                    x:Name="MaximizeGlyph"
+                    Classes="captionGlyph"
+                    Text="&#xE922;" />
+            </Button>
+            <Button
+                x:Name="CloseButton"
+                Classes="caption close"
+                Click="CloseButton_OnClick"
+                ToolTip.Tip="{Binding LocalizationManager.WindowCloseTooltip}">
+                <TextBlock Classes="captionGlyph" Text="&#xE8BB;" />
+            </Button>
+        </StackPanel>
+    </Panel>
+</Window>

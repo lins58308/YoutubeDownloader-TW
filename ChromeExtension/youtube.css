@@ -1,0 +1,45 @@
+/* © 2026 林上恩 */
+#ytd-tw-download {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2147483000;
+  display: flex;
+  gap: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #128a3c;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  font-family: "Segoe UI", "Microsoft JhengHei UI", Roboto, sans-serif;
+}
+
+#ytd-tw-download button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  border: none;
+  background: #1db954;
+  color: #08130c;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#ytd-tw-download button:hover {
+  background: #22c55e;
+}
+
+#ytd-tw-download .ytd-tw-main {
+  padding: 0 16px 0 14px;
+}
+
+#ytd-tw-download .ytd-tw-audio {
+  padding: 0 12px;
+}
+
+#ytd-tw-download svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}

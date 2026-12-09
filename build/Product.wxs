@@ -1,0 +1,87 @@
+<!--
+  YoutubeDownloader 繁體中文版 — per-user installer (no administrator rights needed)
+  © 2026 林上恩. Built by build/package.ps1 with WiX Toolset 5.
+  Installs to %LOCALAPPDATA%\Programs\YoutubeDownloader-TW with Start menu and desktop
+  shortcuts, registers the ytdl-tw:// link used by the Chrome/Edge extension, and appears in
+  Settings → Apps for uninstalling. Settings and downloads are kept on uninstall.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package
+      Name="YoutubeDownloader 繁體中文版"
+      Manufacturer="林上恩"
+      Version="$(var.Version)"
+      UpgradeCode="33979FA8-9269-43E3-85ED-921EB90F973C"
+      Scope="perUser"
+      Language="1028"
+      Codepage="950"
+      Compressed="yes">
+
+    <SummaryInformation Description="YoutubeDownloader 繁體中文版 安裝程式" Manufacturer="林上恩" />
+
+    <MajorUpgrade DowngradeErrorMessage="已安裝較新版本的 YoutubeDownloader 繁體中文版。" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.RepoDir)\favicon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/Tyrrrz/YoutubeDownloader" />
+    <Property Id="ARPCONTACT" Value="林上恩" />
+
+    <!-- %LOCALAPPDATA%\Programs: the per-user program folder, writable without admin rights -->
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="YoutubeDownloader-TW" />
+      </Directory>
+    </StandardDirectory>
+
+    <!-- Everything the publish step produced: the app, License.txt, ChromeExtension\, tools\ -->
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.SourceDir)\**" />
+    </ComponentGroup>
+
+    <!-- Shortcuts and the ytdl-tw:// link (also refreshed by the app on every start) -->
+    <ComponentGroup Id="Integration">
+      <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="6E1C1F4B-3E5A-4C49-9B77-2D6E2B8F2A11">
+        <Shortcut Id="StartMenuShortcut" Name="YoutubeDownloader 繁體中文版"
+                  Target="[INSTALLFOLDER]YoutubeDownloader.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\林上恩\YoutubeDownloader-TW" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="0B4C8C55-8E3F-4F0C-A5B8-7E9B6A4E3C22">
+        <Shortcut Id="DesktopShortcut" Name="YoutubeDownloader 繁體中文版"
+                  Target="[INSTALLFOLDER]YoutubeDownloader.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\林上恩\YoutubeDownloader-TW" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <Component Id="LinkProtocol" Directory="INSTALLFOLDER" Guid="5F2D7A90-1C3B-4E6D-8A2F-9C4B1E7D5A33">
+        <RegistryKey Root="HKCU" Key="Software\Classes\ytdl-tw">
+          <RegistryValue Type="string" Value="URL:YoutubeDownloader 繁體中文版" KeyPath="yes" />
+          <RegistryValue Name="URL Protocol" Type="string" Value="" />
+          <RegistryValue Key="DefaultIcon" Type="string" Value="&quot;[INSTALLFOLDER]YoutubeDownloader.exe&quot;,0" />
+          <RegistryValue Key="shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]YoutubeDownloader.exe&quot; &quot;%1&quot;" />
+        </RegistryKey>
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="YoutubeDownloader 繁體中文版" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentGroupRef Id="Integration" />
+    </Feature>
+
+    <!-- Simple wizard: license → install → finish (with "start the app") -->
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.RepoDir)\build\dialog.bmp" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.RepoDir)\build\banner.bmp" />
+
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="立即啟動 YoutubeDownloader 繁體中文版" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <CustomAction Id="SetLaunchTarget" Property="WixShellExecTarget" Value="[INSTALLFOLDER]YoutubeDownloader.exe" />
+    <CustomAction Id="LaunchApp" DllEntry="WixShellExec" Impersonate="yes" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="SetLaunchTarget" Order="1"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApp" Order="2"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    </UI>
+  </Package>
+</Wix>

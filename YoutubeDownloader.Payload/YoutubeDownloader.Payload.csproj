@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Resource-only assembly holding FFmpeg, the download engines and the Chrome extension.
+       The app loads it only when something has to be restored, so a normal start does not
+       pay for unpacking it. -->
+  <Import Project="../build/BundledFiles.props" />
+
+  <PropertyGroup>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="@(BundledFile)" LogicalName="%(BundleName)" WithCulture="false" />
+  </ItemGroup>
+</Project>

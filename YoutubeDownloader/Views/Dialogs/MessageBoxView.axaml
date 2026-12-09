@@ -1,0 +1,48 @@
+<UserControl
+    x:Class="YoutubeDownloader.Views.Dialogs.MessageBoxView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:YoutubeDownloader.ViewModels.Dialogs"
+    xmlns:system="clr-namespace:System;assembly=System.Runtime"
+    Width="440"
+    x:DataType="dialogs:MessageBoxViewModel">
+    <StackPanel Margin="24,22,24,20" Spacing="14">
+        <TextBlock
+            Classes="dialogTitle"
+            Text="{Binding Title}"
+            TextWrapping="Wrap" />
+
+        <ScrollViewer
+            MaxHeight="320"
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <SelectableTextBlock
+                Foreground="{StaticResource TextSecondaryBrush}"
+                LineHeight="20"
+                Text="{Binding Message}"
+                TextWrapping="Wrap" />
+        </ScrollViewer>
+
+        <StackPanel
+            Margin="0,6,0,0"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal"
+            Spacing="8">
+            <Button
+                Command="{Binding CloseCommand}"
+                Content="{Binding CancelButtonText}"
+                IsCancel="True"
+                IsVisible="{Binding IsCancelButtonVisible}" />
+            <Button
+                Classes="accent"
+                Command="{Binding CloseCommand}"
+                Content="{Binding DefaultButtonText}"
+                IsDefault="True"
+                IsVisible="{Binding IsDefaultButtonVisible}">
+                <Button.CommandParameter>
+                    <system:Boolean>True</system:Boolean>
+                </Button.CommandParameter>
+            </Button>
+        </StackPanel>
+    </StackPanel>
+</UserControl>
