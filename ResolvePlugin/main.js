@@ -54,7 +54,29 @@ function validRange(range) {
 // State
 // ---------------------------------------------------------------------------
 
+// Resolve's scripting calls are synchronous. While Windows runs a drag (Electron keeps
+// handling timers and IPC inside that loop) Resolve is busy reading the dropped file from
+// this process; calling into Resolve then deadlocks both sides and the panel freezes.
+// So nothing talks to Resolve during a drag and for a moment after it.
+let dragging = false;
+let resolveQuietUntil = 0;
+let lastState = null;
+
+function resolveBusy() {
+    return dragging || Date.now() < resolveQuietUntil;
+}
+
+const BUSY_MESSAGE = '正在拖曳到時間軸，請稍候再試。';
+
 async function getState() {
+    if (resolveBusy() && lastState) {
+        return { ...lastState, busy: true, jobs: [...jobs.values()].map(({ kill, ...job }) => job) };
+    }
+    lastState = await readState();
+    return lastState;
+}
+
+async function readState() {
     const projectName = bridge.getProjectName();
     const appInfo = await bridge.getAppInfo(false);
     const settings = bridge.readSettings();
@@ -185,6 +207,7 @@ function removeItem(event, id) {
 }
 
 function setDuration(event, id, duration) {
+    if (resolveBusy()) return false;
     const projectName = bridge.getProjectName();
     if (projectName && Number.isFinite(duration)) bridge.updateItem(projectName, id, { duration });
     return true;
@@ -259,6 +282,7 @@ function getDragIcon() {
 // imports the dropped file from there), then Windows drags it. Afterwards the media pool shows
 // whether it was dropped; if not, the file goes back to staging.
 function startDrag(event, id, range) {
+    if (resolveBusy()) return;
     let projectName;
     let item;
     try {
@@ -295,16 +319,27 @@ function startDrag(event, id, range) {
         return;
     }
 
+    // On Windows this returns when the drop is done (or cancelled)
+    const dragStarted = Date.now();
+    dragging = true;
     try {
         event.sender.startDrag({ file: target, icon: getDragIcon() });
     } catch (error) {
         if (needsMove) bridge.moveFileSync(target, path.dirname(source), path.basename(source));
         send('dragged', { id, ok: false, error: error.message });
         return;
+    } finally {
+        dragging = false;
+        // Give Resolve time to finish importing; longer if the drag did not block
+        resolveQuietUntil = Date.now() + (Date.now() - dragStarted < 300 ? 6000 : 2500);
     }
 
     const started = Date.now();
     const check = () => {
+        if (resolveBusy()) {
+            setTimeout(check, 500);
+            return;
+        }
         let found = false;
         try {
             found = !!bridge.findClip(target);
@@ -337,7 +372,7 @@ function startDrag(event, id, range) {
             return;
         }
 
-        if (Date.now() - started < 9000) {
+        if (Date.now() - started < 14000) {
             setTimeout(check, 900);
             return;
         }
@@ -353,7 +388,7 @@ function startDrag(event, id, range) {
         }
         send('dragged', { id, ok: false, cancelled: true });
     };
-    setTimeout(check, 700);
+    setTimeout(check, 300);
 }
 
 function formatClock(seconds) {
@@ -424,8 +459,9 @@ function readAudio(event, id) {
 // Wiring
 // ---------------------------------------------------------------------------
 
-function wrap(handler) {
+function wrap(handler, options = {}) {
     return async (...args) => {
+        if (options.touchesResolve && resolveBusy()) return { ok: false, error: BUSY_MESSAGE };
         try {
             return { ok: true, value: await handler(...args) };
         } catch (error) {
@@ -436,20 +472,20 @@ function wrap(handler) {
 
 function registerHandlers() {
     ipcMain.handle('ytd:state', wrap(getState));
-    ipcMain.handle('ytd:fetch', wrap(fetchMedia));
+    ipcMain.handle('ytd:fetch', wrap(fetchMedia, { touchesResolve: true }));
     ipcMain.handle('ytd:cancel', wrap(cancelJob));
-    ipcMain.handle('ytd:addToMediaPool', wrap(addToMediaPool));
-    ipcMain.handle('ytd:place', wrap(placeAtPlayhead));
-    ipcMain.handle('ytd:append', wrap(appendToEnd));
-    ipcMain.handle('ytd:remove', wrap(removeItem));
+    ipcMain.handle('ytd:addToMediaPool', wrap(addToMediaPool, { touchesResolve: true }));
+    ipcMain.handle('ytd:place', wrap(placeAtPlayhead, { touchesResolve: true }));
+    ipcMain.handle('ytd:append', wrap(appendToEnd, { touchesResolve: true }));
+    ipcMain.handle('ytd:remove', wrap(removeItem, { touchesResolve: true }));
     ipcMain.handle('ytd:setDuration', wrap(setDuration));
-    ipcMain.handle('ytd:prepareCut', wrap(prepareCut));
-    ipcMain.handle('ytd:reveal', wrap(revealItem));
-    ipcMain.handle('ytd:openDestination', wrap(openDestination));
-    ipcMain.handle('ytd:chooseDestination', wrap(chooseDestination));
-    ipcMain.handle('ytd:resetDestination', wrap(resetDestination));
+    ipcMain.handle('ytd:prepareCut', wrap(prepareCut, { touchesResolve: true }));
+    ipcMain.handle('ytd:reveal', wrap(revealItem, { touchesResolve: true }));
+    ipcMain.handle('ytd:openDestination', wrap(openDestination, { touchesResolve: true }));
+    ipcMain.handle('ytd:chooseDestination', wrap(chooseDestination, { touchesResolve: true }));
+    ipcMain.handle('ytd:resetDestination', wrap(resetDestination, { touchesResolve: true }));
     ipcMain.handle('ytd:chooseApp', wrap(chooseApp));
-    ipcMain.handle('ytd:readAudio', wrap(readAudio));
+    ipcMain.handle('ytd:readAudio', wrap(readAudio, { touchesResolve: true }));
     ipcMain.on('ytd:startDrag', startDrag);
 }
 

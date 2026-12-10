@@ -366,7 +366,8 @@ function getProjectDir(projectName) {
     return path.join(getDataRoot(), safeName(projectName));
 }
 
-// The folder most of the media pool's clips sit in (strictly more than half), or null
+// The folder most of the media pool's clips sit in (strictly more than half), or null.
+// Temporary folders don't count: files kept there get cleaned up.
 function getMajorityFolder(excludeRoot) {
     const mediaPool = getMediaPool();
     if (!mediaPool) return null;
@@ -376,7 +377,7 @@ function getMajorityFolder(excludeRoot) {
         const file = clip.GetClipProperty('File Path');
         if (!file || !path.isAbsolute(file)) return true;
         const dir = path.dirname(path.resolve(file));
-        if (excludeRoot && dir.toLowerCase().startsWith(excludeRoot.toLowerCase())) return true;
+        if (excludeRoot && (dir + path.sep).toLowerCase().startsWith(path.resolve(excludeRoot).toLowerCase() + path.sep)) return true;
         const key = dir.toLowerCase();
         const entry = counts.get(key) || { dir, count: 0 };
         entry.count++;
@@ -396,7 +397,7 @@ function getDestination(projectName, settings) {
     if (custom) return { dir: custom, reason: 'custom' };
 
     const fallback = path.join(getKnownPath('downloads', 'Downloads'), FOLDER_NAME, safeName(projectName));
-    const majority = getMajorityFolder(getStagingRoot());
+    const majority = getMajorityFolder(os.tmpdir());
     // Our own folders (…\YouTube, or the Downloads one) are used as they are
     if (majority && samePath(majority, fallback)) return { dir: fallback, reason: 'downloads' };
     if (majority) {

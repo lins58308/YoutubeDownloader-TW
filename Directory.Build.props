@@ -1,7 +1,7 @@
 ﻿<Project>
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <Version>2.2.0</Version>
+    <Version>2.2.1</Version>
     <Company>林上恩</Company>
     <Authors>林上恩</Authors>
     <Product>YoutubeDownloader 繁體中文版</Product>
