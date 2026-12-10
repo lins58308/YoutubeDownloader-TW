@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "YoutubeDownloader 繁體中文版",
   "short_name": "YTD 下載",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "一鍵把目前的影片、頁面或連結送到 YoutubeDownloader 下載。© 2026 林上恩",
   "author": "林上恩",
   "homepage_url": "https://github.com/Tyrrrz/YoutubeDownloader",
