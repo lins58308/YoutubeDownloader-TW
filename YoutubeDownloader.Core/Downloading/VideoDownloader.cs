@@ -27,44 +27,73 @@ public class VideoDownloader(IReadOnlyList<Cookie>? cookies = null) : IDisposabl
 {
     private readonly YoutubeClient _youtube = new(Http.Client, cookies ?? []);
 
-    private readonly bool _hasCookies = cookies is { Count: > 0 };
+    // Clients made after the first one failed; disposed with this downloader
+    private readonly List<YoutubeClient> _freshClients = [];
 
-    private YoutubeClient? _anonymousYoutube;
+    // A fresh client that got through: later lookups for this download try it first
+    private YoutubeClient? _workingClient;
 
-    // YouTube sometimes refuses the stream lookup for a signed-in session (HTTP 400 from
-    // its player API) while serving the same public video without one. Try signed in first
-    // (members-only and age-restricted videos need it), then fall back to no sign-in.
+    // How many new clients to try after the first one fails
+    private const int FreshClientAttempts = 2;
+
+    private static bool IsRetryable(Exception ex) =>
+        ex is System.Net.Http.HttpRequestException or YoutubeExplode.Exceptions.YoutubeExplodeException
+        && ex is not YoutubeExplode.Exceptions.VideoUnavailableException
+        && ex is not OperationCanceledException;
+
+    // Two kinds of refusal get a retry without the first client:
+    // - A signed-in session can get HTTP 400 from the player API while the same public video
+    //   plays without sign-in.
+    // - YouTube can reject the visitor ID a client was given; every stream of every video
+    //   then answers 403 for that client (YoutubeExplode issue #987). A new client gets a
+    //   new visitor, which is usually accepted.
+    // Signed in goes first (members-only and age-restricted videos need it).
     private async Task<StreamManifest> GetStreamManifestAsync(
         VideoId videoId,
         CancellationToken cancellationToken
     )
     {
+        if (_workingClient is not null)
+        {
+            try
+            {
+                return await _workingClient.Videos.Streams.GetManifestAsync(videoId, cancellationToken);
+            }
+            catch (Exception ex) when (IsRetryable(ex))
+            {
+                _workingClient = null;
+            }
+        }
+
+        Exception firstError;
         try
         {
             return await _youtube.Videos.Streams.GetManifestAsync(videoId, cancellationToken);
         }
-        catch (Exception ex)
-            when (_hasCookies
-                && ex is System.Net.Http.HttpRequestException or YoutubeExplode.Exceptions.YoutubeExplodeException
-                && ex is not OperationCanceledException
-            )
+        catch (Exception ex) when (IsRetryable(ex))
         {
-            _anonymousYoutube ??= new YoutubeClient(Http.Client);
+            firstError = ex;
+        }
+
+        for (var i = 0; i < FreshClientAttempts; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var client = new YoutubeClient(Http.Client);
+            _freshClients.Add(client);
 
             try
             {
-                return await _anonymousYoutube.Videos.Streams.GetManifestAsync(
-                    videoId,
-                    cancellationToken
-                );
+                var manifest = await client.Videos.Streams.GetManifestAsync(videoId, cancellationToken);
+                _workingClient = client;
+                return manifest;
             }
-            catch (Exception) when (!cancellationToken.IsCancellationRequested)
-            {
-                // The signed-in error is the more telling one
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(ex);
-                throw;
-            }
+            catch (Exception ex) when (IsRetryable(ex)) { }
         }
+
+        // The first error is the most telling (for a signed-in session, the signed-in one)
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(firstError);
+        throw firstError;
     }
 
     // Videos picked up from a web page only carry an id and a title; fetch the rest
@@ -406,6 +435,7 @@ public class VideoDownloader(IReadOnlyList<Cookie>? cookies = null) : IDisposabl
     public void Dispose()
     {
         _youtube.Dispose();
-        _anonymousYoutube?.Dispose();
+        foreach (var client in _freshClients)
+            client.Dispose();
     }
 }

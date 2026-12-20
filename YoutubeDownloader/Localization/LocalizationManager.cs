@@ -264,6 +264,7 @@ public partial class LocalizationManager
     public string BrowserMediaVideo => Get();
     public string BrowserDownloadAllFormat => Get();
     public string ExternalBusyMessage => Get();
+    public string YouTubeRefusedFallbackMessage => Get();
     public string WholePlaylistLabel => Get();
     public string WholePlaylistTooltip => Get();
     public string SettingsExtensionHeader => Get();

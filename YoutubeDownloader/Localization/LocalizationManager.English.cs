@@ -187,6 +187,7 @@ public partial class LocalizationManager
             [nameof(BrowserMediaVideo)] = "Video",
             [nameof(BrowserDownloadAllFormat)] = "Download all ({0})",
             [nameof(ExternalBusyMessage)] = "A link arrived from the browser extension, but the app is busy. Please try again in a moment.",
+            [nameof(YouTubeRefusedFallbackMessage)] = "YouTube refused the built-in downloader for now. Downloading this video with yt-dlp instead.",
             [nameof(WholePlaylistLabel)] = "Download the whole playlist when a link belongs to one",
             [nameof(WholePlaylistTooltip)] = "On: a YouTube video link that carries a playlist (&list=), or a playlist link from another site, lists the whole playlist to pick from. Off: only the video the link points to.",
             [nameof(SettingsExtensionHeader)] = "Extensions and plugins",

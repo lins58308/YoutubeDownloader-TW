@@ -20,6 +20,11 @@ public static class Http
                 PooledConnectionLifetime = TimeSpan.FromMinutes(5),
                 PooledConnectionIdleTimeout = TimeSpan.FromMinutes(1),
                 EnableMultipleHttp2Connections = true,
+                // No shared cookie jar. YoutubeExplode keeps each client's cookies itself and
+                // signed-in requests set their own Cookie header. A shared jar kept the first
+                // YouTube visitor ID (VISITOR_INFO1_LIVE) for every later client, and when
+                // YouTube rejected that visitor every download failed with 403 until restart.
+                UseCookies = false,
             }
         )
         {

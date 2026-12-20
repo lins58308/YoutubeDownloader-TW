@@ -182,6 +182,7 @@ public partial class LocalizationManager
             [nameof(BrowserMediaVideo)] = "影片",
             [nameof(BrowserDownloadAllFormat)] = "全部下載（{0} 部）",
             [nameof(ExternalBusyMessage)] = "收到瀏覽器擴充送來的連結，但目前正在處理其他工作，請稍後再試一次",
+            [nameof(YouTubeRefusedFallbackMessage)] = "YouTube 暫時拒絕了內建下載器的連線，改用 yt-dlp 下載這部影片",
             [nameof(WholePlaylistLabel)] = "連結屬於播放清單時，下載整個清單",
             [nameof(WholePlaylistTooltip)] = "開啟：YouTube 影片連結若帶有播放清單（&list=），或其他網站的清單連結，會列出整個清單供勾選下載。關閉：只下載連結指向的那一部影片。",
             [nameof(SettingsExtensionHeader)] = "擴充功能與外掛",

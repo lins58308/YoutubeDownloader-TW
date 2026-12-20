@@ -823,7 +823,19 @@ public partial class DashboardViewModel : ViewModelBase
         var downloadOptionsTask = downloader.GetDownloadOptionsAsync(video.Id, true);
         var subtitleTracksTask = downloader.GetSubtitleTracksAsync(video.Id);
 
-        var downloadOptions = await downloadOptionsTask;
+        IReadOnlyList<VideoDownloadOption> downloadOptions;
+        try
+        {
+            downloadOptions = await downloadOptionsTask;
+        }
+        catch (Exception ex) when (IsYouTubeRefusal(ex))
+        {
+            // YouTube turned the built-in downloader away even after retrying with new
+            // visitors. yt-dlp gets the streams its own way and is updated weekly.
+            _snackbarManager.Notify(LocalizationManager.YouTubeRefusedFallbackMessage);
+            await ShowGenericDownloadSetupAsync(video.Url, preferAudio, pageTitle: video.Title);
+            return true;
+        }
 
         IReadOnlyList<YoutubeExplode.Videos.ClosedCaptions.ClosedCaptionTrackInfo> subtitleTracks;
         try
@@ -851,6 +863,15 @@ public partial class DashboardViewModel : ViewModelBase
         EnqueueDownloads(downloads);
         return true;
     }
+
+    // HTTP refusals (403 for a rejected visitor, 400/429 for bot checks) and YouTube's own
+    // errors, but not videos that simply can't be played
+    private static bool IsYouTubeRefusal(Exception ex) =>
+        ex is System.Net.Http.HttpRequestException
+        || (
+            ex is YoutubeExplodeException
+            && ex is not YoutubeExplode.Exceptions.VideoUnavailableException
+        );
 
     private bool CanDownloadSearchResult(IVideo? video) => !IsBusy && video is not null;
 
